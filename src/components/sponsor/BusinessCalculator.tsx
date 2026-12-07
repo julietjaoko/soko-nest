@@ -35,8 +35,9 @@ export function BusinessCalculator() {
             </h2>
           </div>
           <p className="mt-0.5 text-xs text-[#64748B]">
-            Pre-loaded with baseline Nairobi market assumptions (20 children &times; 26 operating
-            days = 520 child-days/month). Slide any variable to stress-test hub sustainability.
+            Pre-loaded with baseline Nairobi market assumptions (20 daily slots &times; 26
+            operating days = 520 child-days/mo; 24&ndash;25 enrolled children buffered for
+            ~80&ndash;85% natural attendance).
           </p>
         </div>
 
@@ -108,7 +109,7 @@ export function BusinessCalculator() {
 
           {[
             {
-              label: "Mother Daily Fee (M-Pesa)",
+              label: "Mother Daily Fee (Lipa na M-Pesa Till — KES 0 fee)",
               valueDisplay: formatKes(inputs.motherDailyFeeKes),
               min: 50,
               max: 200,
@@ -126,8 +127,9 @@ export function BusinessCalculator() {
               onChange: (v: number) => updateField("partnerSubsidyKes", v),
             },
             {
-              label: "Attending Children / Hub",
-              valueDisplay: `${inputs.enrolledChildren} kids`,
+              label: "Daily Filled Slots / Hub",
+              note: "24–25 enrolled children buffered for ~80–85% natural attendance (520 child-days/mo)",
+              valueDisplay: `${inputs.enrolledChildren} slots`,
               min: 10,
               max: 35,
               step: 1,
@@ -187,6 +189,9 @@ export function BusinessCalculator() {
                 onChange={(e) => slider.onChange(Number(e.target.value))}
                 className="w-full cursor-pointer accent-[#0F5132]"
               />
+              {"note" in slider && slider.note && (
+                <p className="text-[11px] leading-snug text-[#64748B]">{slider.note}</p>
+              )}
             </div>
           ))}
         </div>
@@ -318,10 +323,11 @@ export function BusinessCalculator() {
                 <span>Soko Nest Platform Economics at Scale (35–40 Active Nests)</span>
               </div>
               <p className="text-xs text-[#64748B]">
-                Net margin/hub after ~{formatKes(output.telecomCostPerHubKes)} USSD/IVR telecom
-                costs:{" "}
+                After low-cost SMS (~{formatKes(output.smsCostPerHubKes)}/hub/mo) &amp; shared
+                USSD channel rental (~{formatKes(output.sharedUssdFixedRentalKes)}/mo platform-wide
+                fixed cost):{" "}
                 <strong className="font-mono-num text-[#1E293B]">
-                  {formatKes(output.platformNetMarginPerHubKes)}/hub/mo
+                  ~{formatKes(output.platformNetMarginPerHubKes)}/hub/mo
                 </strong>
               </p>
             </div>

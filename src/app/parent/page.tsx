@@ -4,11 +4,10 @@ import React, { useMemo } from "react";
 import { CheckCircle2, KeyRound, MapPin, Shield, User } from "lucide-react";
 import { SmsInboxPreview } from "@/components/parent/SmsInboxPreview";
 import { UssdPhoneFrame } from "@/components/parent/UssdPhoneFrame";
-import { VoiceReportPlayer } from "@/components/parent/VoiceReportPlayer";
 import { useSokoNest } from "@/lib/store/SokoNestContext";
 
 export default function ParentPage() {
-  const { state, bookSlotAndPay, logVoiceReportPlayed } = useSokoNest();
+  const { state, bookSlotAndPay, sendLatestReportSms } = useSokoNest();
 
   const parent = useMemo(
     () => state.parents.find((p) => p.id === "parent-mercy") ?? state.parents[0],
@@ -32,19 +31,6 @@ export default function ParentPage() {
     [state.sessions, child.id, today]
   );
 
-  const activePayment = useMemo(
-    () =>
-      activeBooking
-        ? state.payments.find((p) => p.booking_id === activeBooking.id)
-        : undefined,
-    [state.payments, activeBooking]
-  );
-
-  const latestReport = useMemo(
-    () => state.reports.find((r) => r.child_id === child.id),
-    [state.reports, child.id]
-  );
-
   const parentSmsMessages = useMemo(
     () => state.sms_inbox.filter((m) => m.parent_id === parent.id),
     [state.sms_inbox, parent.id]
@@ -52,12 +38,14 @@ export default function ParentPage() {
 
   const sessionStatusLabel = activeSession?.verified
     ? "Verified Child-Day"
+    : activeSession?.early_medical_pickup
+    ? "Early Medical Pickup"
     : activeSession?.check_out_time
     ? "Picked Up"
     : activeSession?.check_in_time
     ? "Checked In at Nest"
     : activeBooking?.payment_status === "paid"
-    ? "Paid — Ready for Drop-Off"
+    ? "Paid (Till) — Ready for Drop-Off"
     : "Not Booked Today";
 
   return (
@@ -77,11 +65,11 @@ export default function ParentPage() {
               </span>
             </div>
             <h1 className="text-xl font-semibold tracking-tight text-[#1E293B]">
-              Parent Feature-Phone Simulator — USSD, SMS &amp; Voice Callback
+              Parent Feature-Phone Simulator — USSD &amp; SMS Inbox
             </h1>
             <p className="text-sm text-[#475569]">
               Child: <span className="font-semibold text-[#1E293B]">{child.name}</span> (
-              {child.level}, {child.age} yrs) • Zero smartphone or data required
+              {child.level}, {child.age} yrs) • Lipa na M-Pesa Buy Goods (Till — KES 0 fee)
             </p>
           </div>
 
@@ -113,7 +101,7 @@ export default function ParentPage() {
         </div>
       </section>
 
-      {/* Focused 2-Column Workspace: USSD Feature-Phone Left + SMS Inbox & Voice Callback Right */}
+      {/* Focused 2-Column Workspace: Live USSD Feature-Phone Left + SMS Inbox Right */}
       <div className="grid gap-6 lg:grid-cols-12 items-start">
         <div className="lg:col-span-5 xl:col-span-4 rounded-xl border border-[#E2E8F0] bg-white p-5">
           <div className="mb-4 border-b border-[#E2E8F0] pb-3">
@@ -121,7 +109,8 @@ export default function ParentPage() {
               Feature-Phone USSD Simulator
             </h2>
             <p className="mt-0.5 text-xs text-[#64748B]">
-              Book via M-Pesa STK Push and dial option 3 for Kiswahili voice reports.
+              Wired directly to <span className="font-mono-num">POST /api/ussd</span> (Africa&apos;s
+              Talking CON/END protocol).
             </p>
           </div>
 
@@ -130,21 +119,13 @@ export default function ParentPage() {
             child={child}
             activeBooking={activeBooking}
             activeSession={activeSession}
-            activePayment={activePayment}
-            latestReport={latestReport}
-            onBookAndPay={() => bookSlotAndPay(parent.id, child.id)}
-            onVoiceCallbackTriggered={(reportId) => logVoiceReportPlayed(parent.id, reportId)}
+            onBookAndPay={(plan) => bookSlotAndPay(parent.id, child.id, plan)}
+            onSendReportSms={() => sendLatestReportSms(parent.id, child.id)}
           />
         </div>
 
-        <div className="lg:col-span-7 xl:col-span-8 space-y-6">
+        <div className="lg:col-span-7 xl:col-span-8">
           <SmsInboxPreview messages={parentSmsMessages} phone={parent.phone} />
-
-          <VoiceReportPlayer
-            child={child}
-            latestReport={latestReport}
-            onPlayed={(reportId) => logVoiceReportPlayed(parent.id, reportId)}
-          />
         </div>
       </div>
     </div>

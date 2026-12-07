@@ -49,7 +49,7 @@ export function LearnedTodayBar({
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-[#0F5132]" />
           <span className="text-xs font-semibold text-[#1E293B]">
-            1-Tap &ldquo;Learned Today&rdquo; (Syncs to Parent Voice Report)
+            1-Tap &ldquo;Learned Today&rdquo; (Mastered sends Kiswahili Progress SMS)
           </span>
         </div>
 
@@ -110,7 +110,10 @@ export function LearnedTodayBar({
         </span>
         {justSaved ? (
           <span className="font-semibold text-[#0F5132]">
-            Saved &ldquo;{justSaved}&rdquo; — Parent Kiswahili Voice Report updated live.
+            Saved &ldquo;{justSaved}&rdquo;
+            {justSaved === "Mastered"
+              ? " — short Kiswahili SMS delivered to /parent Inbox."
+              : " — available via USSD option 3."}
           </span>
         ) : latestReport ? (
           <span>

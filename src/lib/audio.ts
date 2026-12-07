@@ -1,5 +1,7 @@
 "use client";
 
+import { MasteryStatus, SkillArea } from "./types";
+
 export type ToneKind = "tap" | "confirm" | "ring" | "alert" | "chime";
 
 let sharedAudioCtx: AudioContext | null = null;
@@ -60,10 +62,12 @@ export interface SpeechHandle {
   stop: () => void;
 }
 
-export function playKiswahiliVoice(
+// Used strictly on /tablet for 30-second caregiver coaching prompts (100% screen-free for children)
+export function playCaregiverCoachingAudio(
   text: string,
   options?: {
-    audioUrl?: string | null;
+    mp3Url?: string | null;
+    lang?: "sw" | "en";
     rate?: number;
     onStart?: () => void;
     onEnd?: () => void;
@@ -90,17 +94,21 @@ export function playKiswahiliVoice(
         window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(text);
         const voices = window.speechSynthesis.getVoices();
-        const swahiliVoice =
-          voices.find((v) => v.lang.toLowerCase().startsWith("sw")) ||
-          voices.find((v) => v.lang.toLowerCase().includes("ke")) ||
-          voices.find((v) => v.lang.toLowerCase().startsWith("en-gb")) ||
-          voices[0];
+        const preferSw = (options?.lang ?? "sw") === "sw";
+        const selectedVoice = preferSw
+          ? voices.find((v) => v.lang.toLowerCase().startsWith("sw")) ||
+            voices.find((v) => v.lang.toLowerCase().includes("ke")) ||
+            voices.find((v) => v.lang.toLowerCase().startsWith("en-gb")) ||
+            voices[0]
+          : voices.find((v) => v.lang.toLowerCase().startsWith("en-gb")) ||
+            voices.find((v) => v.lang.toLowerCase().startsWith("en")) ||
+            voices[0];
 
-        if (swahiliVoice) {
-          utterance.voice = swahiliVoice;
-          utterance.lang = swahiliVoice.lang;
+        if (selectedVoice) {
+          utterance.voice = selectedVoice;
+          utterance.lang = selectedVoice.lang;
         } else {
-          utterance.lang = "sw-KE";
+          utterance.lang = preferSw ? "sw-KE" : "en-KE";
         }
         utterance.rate = options?.rate ?? 0.92;
         utterance.pitch = 1.0;
@@ -115,19 +123,17 @@ export function playKiswahiliVoice(
         window.speechSynthesis.speak(utterance);
         return;
       } catch {
-        // Fall through to timed chime simulation
+        // Fall through to timed tone simulation
       }
     }
 
-    // Fallback when browser has no speech engine
     options?.onStart?.();
     playTactileTone("chime");
     fallbackTimer = setTimeout(finish, Math.max(2500, Math.min(7000, text.length * 45)));
   };
 
-  // If user recorded a real maternal audio data/blob URL (Sauti ya Mama), play it directly
-  if (options?.audioUrl && (options.audioUrl.startsWith("data:audio") || options.audioUrl.startsWith("blob:"))) {
-    activeAudio = new Audio(options.audioUrl);
+  if (options?.mp3Url) {
+    activeAudio = new Audio(options.mp3Url);
     activeAudio.onplay = () => {
       if (!cancelled) options?.onStart?.();
     };
@@ -156,45 +162,31 @@ export function playKiswahiliVoice(
   };
 }
 
-export function buildSwahiliReportCopy(params: {
-  parentName: string;
+// Concise plain-Kiswahili SMS (<160 chars) to keep hub SMS costs under KES 500/month
+export function buildSwahiliProgressSms(params: {
   childName: string;
-  skillArea: string;
-  status: "Emerging" | "Developing" | "Mastered";
+  skillArea: SkillArea;
+  status: MasteryStatus;
   levelUpSuggested: boolean;
   nextLevel?: string;
-}): { swahili: string; english: string } {
-  const firstParent = params.parentName.split(" ")[0];
-  const skillSw =
+}): string {
+  const activityLabel =
     params.skillArea === "Counting"
-      ? "kuhesabu vifuniko vya chupa na matunda ya sokoni (Soko Count)"
+      ? "Soko Count (1-10)"
       : params.skillArea === "Letter Sounds"
-      ? "kutamka sauti za Herufi za Matunda"
-      : "kuzungumza na kusalimiana sokoni (Oral Language)";
+      ? "Herufi za Matunda"
+      : "Mazungumzo ya Soko";
 
   if (params.status === "Mastered") {
-    const levelUpSw = params.levelUpSuggested
-      ? ` Hongera! ${params.childName} amefaulu mara tatu mfululizo na yuko tayari kupanda hadi hatua ya ${params.nextLevel ?? "inayofuata"}.`
+    const levelNote = params.levelUpSuggested
+      ? ` Hongera! Tayari kupanda hadi ${params.nextLevel ?? "Bloom"}!`
       : "";
-    const levelUpEn = params.levelUpSuggested
-      ? ` Congratulations! ${params.childName} achieved Mastered three times in a row and is ready to move up to ${params.nextLevel ?? "the next level"}.`
-      : "";
-
-    return {
-      swahili: `Habari Mama ${params.childName}, ${firstParent}. Hii ni ripoti ya Soko Nest Wakulima. Leo ${params.childName} amefaulu kabisa katika ${skillSw}, na amekula uji wake wote wa saa nne.${levelUpSw} Asante kwa kuamini Soko Nest.`,
-      english: `Hello ${firstParent} (Mama ${params.childName}). This is your Soko Nest Wakulima voice report. Today ${params.childName} achieved Mastered in ${params.skillArea} and finished their 10:00 AM fortified porridge.${levelUpEn} Thank you for trusting Soko Nest.`,
-    };
+    return `Soko Nest: ${params.childName} amemaliza ${activityLabel} leo!${levelNote}`;
   }
 
   if (params.status === "Developing") {
-    return {
-      swahili: `Habari ${firstParent}. Hii ni ripoti ya Soko Nest Wakulima. Leo ${params.childName} anaendelea vizuri sana katika ${skillSw}, amecheza na kupumzika salama. Tukutane wakati wa kuchukua mtoto.`,
-      english: `Hello ${firstParent}. This is your Soko Nest Wakulima voice report. Today ${params.childName} is Developing steadily in ${params.skillArea}, played well, and rested safely. See you at pickup.`,
-    };
+    return `Soko Nest: ${params.childName} anaendelea vizuri katika ${activityLabel} leo na amekula uji wake.`;
   }
 
-  return {
-    swahili: `Habari ${firstParent}. Hii ni ripoti ya Soko Nest Wakulima. Leo ${params.childName} ameanza kujifunza ${skillSw} kwa furaha, na mwalimu anamsaidia hatua kwa hatua. Mtoto yuko salama.`,
-    english: `Hello ${firstParent}. This is your Soko Nest Wakulima voice report. Today ${params.childName} is Emerging in ${params.skillArea} with joyful curiosity, guided step by step by the caregiver. Your child is safe.`,
-  };
+  return `Soko Nest: ${params.childName} ameanza kujifunza ${activityLabel} kwa furaha leo. Mtoto yuko salama.`;
 }

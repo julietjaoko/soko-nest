@@ -1,4 +1,4 @@
-import { buildSwahiliReportCopy } from "./audio";
+import { buildSwahiliProgressSms } from "./audio";
 import { SokoNestState } from "./types";
 
 function todayIsoDate(): string {
@@ -12,33 +12,8 @@ function hoursAgoIso(hours: number): string {
 export function createInitialSeedState(): SokoNestState {
   const today = todayIsoDate();
 
-  const initialMercyReport = buildSwahiliReportCopy({
-    parentName: "Mercy W.",
-    childName: "Amina",
-    skillArea: "Counting",
-    status: "Developing",
-    levelUpSuggested: false,
-  });
-
-  const barakaReport = buildSwahiliReportCopy({
-    parentName: "Grace M.",
-    childName: "Baraka",
-    skillArea: "Letter Sounds",
-    status: "Emerging",
-    levelUpSuggested: false,
-  });
-
-  const jumaReport = buildSwahiliReportCopy({
-    parentName: "Esther N.",
-    childName: "Juma",
-    skillArea: "Counting",
-    status: "Mastered",
-    levelUpSuggested: true,
-    nextLevel: "Bloom",
-  });
-
   return {
-    version: 3,
+    version: 4,
     updated_at: new Date().toISOString(),
     demo_fast_forward_4h: true,
     historical_verified_child_days: 18,
@@ -94,7 +69,7 @@ export function createInitialSeedState(): SokoNestState {
         age: 4,
         level: "Sprout",
         parent_id: "parent-mercy",
-        consecutive_mastered_count: 2, // Next Mastered tap hits 3 -> triggers level-up suggestion
+        consecutive_mastered_count: 2,
       },
       {
         id: "child-baraka",
@@ -128,6 +103,7 @@ export function createInitialSeedState(): SokoNestState {
         parent_id: "parent-grace",
         date: today,
         fee_kes: 100,
+        plan: "daily",
         payment_status: "paid",
         pickup_otp: "3194",
       },
@@ -137,6 +113,7 @@ export function createInitialSeedState(): SokoNestState {
         parent_id: "parent-faith",
         date: today,
         fee_kes: 100,
+        plan: "daily",
         payment_status: "paid",
         pickup_otp: "7042",
       },
@@ -146,6 +123,7 @@ export function createInitialSeedState(): SokoNestState {
         parent_id: "parent-esther",
         date: today,
         fee_kes: 100,
+        plan: "daily",
         payment_status: "paid",
         pickup_otp: "5816",
       },
@@ -162,6 +140,7 @@ export function createInitialSeedState(): SokoNestState {
         check_out_time: null,
         override_used: false,
         override_reason: null,
+        early_medical_pickup: false,
         verified: false,
         routine: {
           arrival: true,
@@ -183,6 +162,7 @@ export function createInitialSeedState(): SokoNestState {
         check_out_time: null,
         override_used: false,
         override_reason: null,
+        early_medical_pickup: false,
         verified: false,
         routine: {
           arrival: true,
@@ -204,6 +184,7 @@ export function createInitialSeedState(): SokoNestState {
         check_out_time: hoursAgoIso(0.5),
         override_used: false,
         override_reason: null,
+        early_medical_pickup: false,
         verified: true,
         routine: {
           arrival: true,
@@ -223,9 +204,12 @@ export function createInitialSeedState(): SokoNestState {
         date: today,
         skill_area: "Counting",
         status: "Developing",
-        voice_file_url: "/audio/report-developing.mp3",
-        swahili_transcript: initialMercyReport.swahili,
-        english_translation: initialMercyReport.english,
+        sms_text_sw: buildSwahiliProgressSms({
+          childName: "Amina",
+          skillArea: "Counting",
+          status: "Developing",
+          levelUpSuggested: false,
+        }),
         level_up_suggested: false,
         created_at: hoursAgoIso(24),
       },
@@ -236,9 +220,12 @@ export function createInitialSeedState(): SokoNestState {
         date: today,
         skill_area: "Letter Sounds",
         status: "Emerging",
-        voice_file_url: "/audio/report-emerging.mp3",
-        swahili_transcript: barakaReport.swahili,
-        english_translation: barakaReport.english,
+        sms_text_sw: buildSwahiliProgressSms({
+          childName: "Baraka",
+          skillArea: "Letter Sounds",
+          status: "Emerging",
+          levelUpSuggested: false,
+        }),
         level_up_suggested: false,
         created_at: hoursAgoIso(1.2),
       },
@@ -249,9 +236,13 @@ export function createInitialSeedState(): SokoNestState {
         date: today,
         skill_area: "Counting",
         status: "Mastered",
-        voice_file_url: "/audio/report-mastered.mp3",
-        swahili_transcript: jumaReport.swahili,
-        english_translation: jumaReport.english,
+        sms_text_sw: buildSwahiliProgressSms({
+          childName: "Juma",
+          skillArea: "Counting",
+          status: "Mastered",
+          levelUpSuggested: true,
+          nextLevel: "Bloom",
+        }),
         level_up_suggested: true,
         created_at: hoursAgoIso(1.8),
       },
@@ -262,7 +253,7 @@ export function createInitialSeedState(): SokoNestState {
         booking_id: "bk-baraka-01",
         nest_id: "nest-wakulima-01",
         amount_kes: 100,
-        method: "M-Pesa STK",
+        method: "M-Pesa Buy Goods Till - KES 0 fee",
         status: "simulated_paid",
         mpesa_ref: "SOK4B91M2K",
         timestamp: hoursAgoIso(3.5),
@@ -272,7 +263,7 @@ export function createInitialSeedState(): SokoNestState {
         booking_id: "bk-zuri-01",
         nest_id: "nest-wakulima-01",
         amount_kes: 100,
-        method: "M-Pesa STK",
+        method: "M-Pesa Buy Goods Till - KES 0 fee",
         status: "simulated_paid",
         mpesa_ref: "SOK7Z20P8N",
         timestamp: hoursAgoIso(4.8),
@@ -282,7 +273,7 @@ export function createInitialSeedState(): SokoNestState {
         booking_id: "bk-juma-01",
         nest_id: "nest-wakulima-01",
         amount_kes: 100,
-        method: "M-Pesa STK",
+        method: "M-Pesa Buy Goods Till - KES 0 fee",
         status: "simulated_paid",
         mpesa_ref: "SOK9J55Q3T",
         timestamp: hoursAgoIso(6.7),
@@ -294,7 +285,7 @@ export function createInitialSeedState(): SokoNestState {
         parent_id: "parent-mercy",
         sender_label: "SOKO NEST",
         kind: "INFO",
-        text: "Karibu Soko Nest Wakulima. Dial *384*254# on your phone to book Amina's slot (KES 100 via M-Pesa). Your secret Pickup OTP will arrive here by SMS.",
+        text: "Karibu Soko Nest Wakulima. Dial *384*254# to book Amina via Lipa na M-Pesa Buy Goods (Till — KES 0 fee). Your secret Pickup OTP arrives here by SMS.",
         timestamp: hoursAgoIso(2),
       },
     ],

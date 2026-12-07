@@ -3,6 +3,7 @@ import { Payment, Session } from "./types";
 export const MIN_VERIFIED_MINUTES = 240; // 4 hours anti-collusion rule
 export const PARTNER_SUBSIDY_PER_DAY_KES = 40;
 export const PARENT_DAILY_FEE_KES = 100;
+export const PARENT_WEEKLY_PASS_KES = 500;
 export const PLATFORM_FEE_RATE = 0.1;
 
 export interface VerificationResult {
@@ -30,12 +31,17 @@ export function evaluateSessionVerification(
     elapsedMinutes = Math.max(0, Math.round((end - start) / 60000));
   }
 
+  // Early medical pickup releases the child immediately, but does NOT unlock the KES 40 partner subsidy
   const effectiveMinutes =
-    session.check_in_time && session.check_out_time && demoFastForward4h
-      ? Math.max(elapsedMinutes, 360) // 6h full market shift when demo fast-forward is active
+    session.check_in_time &&
+    session.check_out_time &&
+    !session.early_medical_pickup &&
+    demoFastForward4h
+      ? Math.max(elapsedMinutes, 360)
       : elapsedMinutes;
 
   const meetsDurationRule =
+    !session.early_medical_pickup &&
     Boolean(session.check_in_time && session.check_out_time) &&
     effectiveMinutes >= MIN_VERIFIED_MINUTES;
 
@@ -48,19 +54,22 @@ export function evaluateSessionVerification(
   const grossTransactionKes = (hasClearedPayment ? PARENT_DAILY_FEE_KES : 0) + subsidyUnlockedKes;
   const platformFeeKes = Math.round(grossTransactionKes * PLATFORM_FEE_RATE);
 
-  let reason = "Awaiting check-in and check-out.";
+  let reason = "Awaiting check-in and pickup.";
   if (!hasClearedPayment) {
-    reason = "Maternal M-Pesa fee not cleared.";
+    reason = "Maternal M-Pesa Buy Goods (Till) fee not cleared.";
   } else if (!session.check_in_time) {
-    reason = "M-Pesa cleared. Awaiting caregiver 1-tap check-in at hub.";
+    reason = "Lipa na M-Pesa Till cleared. Awaiting caregiver 1-tap check-in.";
   } else if (!session.check_out_time) {
     reason = "Child checked in. Awaiting mother's secret Pickup OTP at release.";
+  } else if (session.early_medical_pickup) {
+    reason =
+      "Early Medical Pickup logged — child released immediately. KES 40 partner subsidy not claimed (<4h rule).";
   } else if (!meetsDurationRule) {
-    reason = `Check-out logged after ${elapsedMinutes} min (minimum 240 min required for sponsor verification).`;
+    reason = `Pickup logged after ${elapsedMinutes} min (minimum 240 min required to unlock KES 40 subsidy).`;
   } else {
     reason = session.override_used
-      ? "Verified via M-Pesa + 1-Tap Check-In + Dead-Phone Override audit (>= 4h)."
-      : "Verified via M-Pesa + 1-Tap Check-In + Secret Pickup OTP (>= 4h).";
+      ? "Verified via Lipa na M-Pesa Till + 1-Tap Check-In + Dead-Phone Override audit (>= 4h)."
+      : "Verified via Lipa na M-Pesa Till + 1-Tap Check-In + Secret Pickup OTP (>= 4h).";
   }
 
   return {

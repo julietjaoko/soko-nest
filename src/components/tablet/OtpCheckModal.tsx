@@ -21,12 +21,17 @@ interface OtpCheckModalProps {
   parent: Parent | null;
   demoFastForward4h: boolean;
   onClose: () => void;
-  onSubmitOtp: (sessionId: string, otp: string) => CheckActionResult;
+  onSubmitOtp: (
+    sessionId: string,
+    otp: string,
+    options?: { earlyMedicalPickup?: boolean }
+  ) => CheckActionResult;
   onSubmitOverride: (
     sessionId: string,
     nationalIdLast4: string,
     secretWord: string,
-    reason: string
+    reason: string,
+    options?: { earlyMedicalPickup?: boolean }
   ) => CheckActionResult;
 }
 
@@ -51,6 +56,7 @@ export function OtpCheckModal({
   const [idLast4, setIdLast4] = useState("");
   const [secretWord, setSecretWord] = useState("");
   const [overrideReason, setOverrideReason] = useState(OVERRIDE_REASONS[0]);
+  const [earlyMedicalPickup, setEarlyMedicalPickup] = useState(false);
   const [alertMessage, setAlertMessage] = useState<string | null>(null);
   const [successNote, setSuccessNote] = useState<string | null>(null);
 
@@ -62,6 +68,7 @@ export function OtpCheckModal({
     setSecretWord("");
     setAlertMessage(null);
     setSuccessNote(null);
+    setEarlyMedicalPickup(false);
     setTab("otp");
     onClose();
   };
@@ -82,7 +89,7 @@ export function OtpCheckModal({
     const codeToTest = codeOverride ?? otp;
     if (codeToTest.length < 4) return;
 
-    const result = onSubmitOtp(session.id, codeToTest);
+    const result = onSubmitOtp(session.id, codeToTest, { earlyMedicalPickup });
     if (!result.ok) {
       playTactileTone("alert");
       setAlertMessage(
@@ -96,7 +103,9 @@ export function OtpCheckModal({
     playTactileTone("confirm");
     setAlertMessage(null);
     setSuccessNote(
-      result.verified
+      result.earlyMedicalPickup
+        ? `${child.name} released immediately (early_medical_pickup logged; KES 40 partner subsidy not claimed).`
+        : result.verified
         ? `${child.name} picked up safely. Verified Child-Day synced to Sponsor Ledger (+KES 40 subsidy unlocked).`
         : `${child.name} checked out. ${result.reason ?? ""}`
     );
@@ -107,7 +116,9 @@ export function OtpCheckModal({
 
   const handleVerifyOverride = (e: React.FormEvent) => {
     e.preventDefault();
-    const result = onSubmitOverride(session.id, idLast4, secretWord, overrideReason);
+    const result = onSubmitOverride(session.id, idLast4, secretWord, overrideReason, {
+      earlyMedicalPickup,
+    });
     if (!result.ok) {
       playTactileTone("alert");
       setAlertMessage(
@@ -120,7 +131,9 @@ export function OtpCheckModal({
     playTactileTone("confirm");
     setAlertMessage(null);
     setSuccessNote(
-      result.verified
+      result.earlyMedicalPickup
+        ? "Dead-Phone Override & Early Medical Pickup logged. Child released immediately."
+        : result.verified
         ? "Dead-Phone Override verified & audit-logged. Child-Day verified on Sponsor Ledger."
         : `Dead-Phone Override logged. ${result.reason ?? ""}`
     );
@@ -232,6 +245,23 @@ export function OtpCheckModal({
               <p className="font-medium leading-relaxed">{successNote}</p>
             </div>
           )}
+
+          {/* Optional Early Medical Pickup Checkbox */}
+          <label className="flex min-h-[48px] cursor-pointer items-start gap-3 rounded-lg border border-[#E2E8F0] bg-[#FAF9F6] px-3.5 py-2.5">
+            <input
+              type="checkbox"
+              checked={earlyMedicalPickup}
+              onChange={(e) => setEarlyMedicalPickup(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-[#CBD5E1] accent-[#C25934]"
+            />
+            <div className="text-xs leading-snug">
+              <span className="font-semibold text-[#1E293B]">Early Medical Pickup</span>
+              <p className="mt-0.5 text-[11px] text-[#64748B]">
+                Releases child immediately with <span className="font-mono-num">early_medical_pickup</span>{" "}
+                tag. The 4-hour rule governs only unlocking the KES 40 partner subsidy.
+              </p>
+            </div>
+          </label>
 
           {tab === "otp" ? (
             <div className="space-y-4">

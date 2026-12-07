@@ -152,7 +152,7 @@ export function RosterTable({
                     </span>
                     {isPaid && (
                       <span className="font-mono-num rounded-md border border-[#BBF7D0] bg-[#F0F7F4] px-2 py-0.5 text-[11px] font-medium text-[#0F5132]">
-                        KES {booking?.fee_kes ?? payment?.amount_kes ?? 100} Paid
+                        KES {booking?.fee_kes ?? payment?.amount_kes ?? 100} Till (KES 0 fee)
                       </span>
                     )}
                   </div>
@@ -232,6 +232,11 @@ export function RosterTable({
                       <>
                         <ShieldCheck className="h-4 w-4" />
                         <span>Verified Child-Day (+KES 40 Unlocked)</span>
+                      </>
+                    ) : session.early_medical_pickup ? (
+                      <>
+                        <Clock className="h-4 w-4" />
+                        <span>Early Medical Pickup (No Subsidy)</span>
                       </>
                     ) : (
                       <>

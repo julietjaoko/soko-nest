@@ -3,7 +3,7 @@
 import { createInitialSeedState } from "../seed";
 import { SokoNestState } from "../types";
 
-export const STORAGE_KEY = "soko_nest_state_v3";
+export const STORAGE_KEY = "soko_nest_state_v4";
 export const BROADCAST_CHANNEL_NAME = "soko-nest-realtime-sync";
 
 export type SyncMode = "supabase-ready" | "local-broadcast";

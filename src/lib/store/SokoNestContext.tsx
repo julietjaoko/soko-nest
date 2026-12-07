@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { buildSwahiliReportCopy } from "../audio";
+import { buildSwahiliProgressSms } from "../audio";
 import { createInitialSeedState } from "../seed";
 import {
   Booking,
@@ -14,7 +14,11 @@ import {
   SkillArea,
   SokoNestState,
 } from "../types";
-import { evaluateSessionVerification, PARENT_DAILY_FEE_KES } from "../verification";
+import {
+  evaluateSessionVerification,
+  PARENT_DAILY_FEE_KES,
+  PARENT_WEEKLY_PASS_KES,
+} from "../verification";
 import {
   BROADCAST_CHANNEL_NAME,
   detectSyncMode,
@@ -53,6 +57,7 @@ export interface CheckActionResult {
   ok: boolean;
   error?: string;
   verified?: boolean;
+  earlyMedicalPickup?: boolean;
   reason?: string;
 }
 
@@ -61,14 +66,24 @@ interface SokoNestContextValue {
   hydrated: boolean;
   syncMode: SyncMode;
   isOnline: boolean;
-  bookSlotAndPay: (parentId: string, childId: string) => BookResult;
+  bookSlotAndPay: (
+    parentId: string,
+    childId: string,
+    plan?: "daily" | "weekly"
+  ) => BookResult;
+  sendLatestReportSms: (parentId: string, childId: string) => void;
   checkInPaidBooking: (sessionId: string) => CheckActionResult;
-  checkOutWithOtp: (sessionId: string, enteredOtp: string) => CheckActionResult;
+  checkOutWithOtp: (
+    sessionId: string,
+    enteredOtp: string,
+    options?: { earlyMedicalPickup?: boolean }
+  ) => CheckActionResult;
   checkOutWithOverride: (
     sessionId: string,
     nationalIdLast4: string,
     secretWord: string,
-    reason?: string
+    reason?: string,
+    options?: { earlyMedicalPickup?: boolean }
   ) => CheckActionResult;
   toggleRoutineTick: (sessionId: string, key: keyof RoutineTicks) => void;
   logMilestone: (
@@ -80,7 +95,6 @@ interface SokoNestContextValue {
   approveLevelUp: (childId: string) => void;
   sponsorNest: (nestId: string, sponsorName: string, amountKes: number) => void;
   setDemoFastForward4h: (enabled: boolean) => void;
-  logVoiceReportPlayed: (parentId: string, reportId: string) => void;
   resetDemoData: () => void;
 }
 
@@ -151,13 +165,14 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const bookSlotAndPay = useCallback(
-    (parentId: string, childId: string): BookResult => {
+    (parentId: string, childId: string, plan: "daily" | "weekly" = "daily"): BookResult => {
       const now = new Date().toISOString();
       const today = now.slice(0, 10);
       const nestId = state.nests[0]?.id ?? "nest-wakulima-01";
       const bookingId = `bk-${Date.now().toString(36)}`;
       const otpCode = generateOtp();
       const mpesaRef = generateMpesaRef();
+      const feeKes = plan === "weekly" ? PARENT_WEEKLY_PASS_KES : PARENT_DAILY_FEE_KES;
 
       const child = state.children.find((c) => c.id === childId);
 
@@ -166,7 +181,8 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
         child_id: childId,
         parent_id: parentId,
         date: today,
-        fee_kes: PARENT_DAILY_FEE_KES,
+        fee_kes: feeKes,
+        plan,
         payment_status: "paid",
         pickup_otp: otpCode,
       };
@@ -175,8 +191,8 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
         id: `pay-${Date.now().toString(36)}`,
         booking_id: bookingId,
         nest_id: nestId,
-        amount_kes: PARENT_DAILY_FEE_KES,
-        method: "M-Pesa STK",
+        amount_kes: feeKes,
+        method: "M-Pesa Buy Goods Till - KES 0 fee",
         status: "simulated_paid",
         mpesa_ref: mpesaRef,
         timestamp: now,
@@ -193,6 +209,7 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
         check_out_time: null,
         override_used: false,
         override_reason: null,
+        early_medical_pickup: false,
         verified: false,
         routine: {
           arrival: false,
@@ -203,6 +220,8 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
         },
         security_log: [],
       };
+
+      const planLabel = plan === "weekly" ? "Weekly Pass (KES 500)" : "Daily Slot (KES 100)";
 
       commit((prev) => ({
         ...prev,
@@ -223,9 +242,9 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
             parent_id: parentId,
             sender_label: "SOKO NEST",
             kind: "OTP",
-            text: `M-Pesa KES 100 confirmed (${mpesaRef}) for ${
+            text: `Lipa na M-Pesa Buy Goods (Till — KES 0 fee) ${planLabel} confirmed (${mpesaRef}) for ${
               child?.name ?? "child"
-            } at Wakulima Market Nest. Drop off with caregiver (no OTP needed). Keep secret Pickup OTP ${otpCode} private until evening pickup.`,
+            }. Drop off with caregiver (1-tap check-in). Keep secret Pickup OTP ${otpCode} private until evening pickup.`,
             otp_highlight: otpCode,
             mpesa_ref: mpesaRef,
             timestamp: now,
@@ -239,6 +258,36 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
     [commit, state.children, state.nests]
   );
 
+  // Triggered when parent selects USSD Option 3 ("Today's SMS Report")
+  const sendLatestReportSms = useCallback(
+    (parentId: string, childId: string) => {
+      const child = state.children.find((c) => c.id === childId);
+      const latestReport = state.reports.find((r) => r.child_id === childId);
+      const now = new Date().toISOString();
+
+      const smsBody =
+        latestReport?.sms_text_sw ??
+        `Soko Nest: ${child?.name ?? "Mtoto"} yuko salama Wakulima Market Nest leo.`;
+
+      commit((prev) => ({
+        ...prev,
+        sms_inbox: [
+          {
+            id: `sms-ussd-rep-${Date.now().toString(36)}`,
+            parent_id: parentId,
+            sender_label: "SOKO NEST SMS",
+            kind: "PROGRESS_SMS",
+            text: smsBody,
+            report_id: latestReport?.id,
+            timestamp: now,
+          },
+          ...prev.sms_inbox,
+        ],
+      }));
+    },
+    [commit, state.children, state.reports]
+  );
+
   // 1-Tap Drop-Off Check-In: caregiver NEVER sees or asks for the secret Pickup OTP
   const checkInPaidBooking = useCallback(
     (sessionId: string): CheckActionResult => {
@@ -248,7 +297,7 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
       const booking = state.bookings.find((b) => b.id === target.booking_id);
       const payment = state.payments.find((p) => p.booking_id === target.booking_id);
       if (booking?.payment_status !== "paid" && payment?.status !== "simulated_paid") {
-        return { ok: false, error: "M-Pesa booking fee has not cleared yet." };
+        return { ok: false, error: "Lipa na M-Pesa Buy Goods fee has not cleared yet." };
       }
 
       const now = new Date().toISOString();
@@ -272,7 +321,7 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
                 parent_id: child.parent_id,
                 sender_label: "SOKO NEST",
                 kind: "INFO",
-                text: `${child.name} checked in safely at Wakulima Market Nest. Your secret Pickup OTP stays private on your phone until evening pickup.`,
+                text: `${child.name} checked in safely at Wakulima Market Nest. Keep your secret Pickup OTP private until pickup.`,
                 timestamp: now,
               },
               ...prev.sms_inbox,
@@ -285,9 +334,13 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
     [commit, state.bookings, state.children, state.payments, state.sessions]
   );
 
-  // Secret Pickup OTP Check-Out: triggers crimson alert on /tablet AND Wrong-OTP SMS alert on /parent
+  // Secret Pickup OTP Check-Out (supports optional Early Medical Pickup)
   const checkOutWithOtp = useCallback(
-    (sessionId: string, enteredOtp: string): CheckActionResult => {
+    (
+      sessionId: string,
+      enteredOtp: string,
+      options?: { earlyMedicalPickup?: boolean }
+    ): CheckActionResult => {
       const target = state.sessions.find((s) => s.id === sessionId);
       if (!target) return { ok: false, error: "Session not found." };
 
@@ -296,6 +349,7 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
       const child = state.children.find((c) => c.id === target.child_id);
       const normalized = enteredOtp.trim();
       const now = new Date().toISOString();
+      const earlyMedicalPickup = Boolean(options?.earlyMedicalPickup);
 
       if (normalized !== expectedOtp) {
         commit((prev) => ({
@@ -346,6 +400,7 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
       const candidate: Session = {
         ...target,
         check_out_time: now,
+        early_medical_pickup: earlyMedicalPickup,
         routine: { ...target.routine, pickup: true },
       };
       const evalResult = evaluateSessionVerification(candidate, payment, state.demo_fast_forward_4h);
@@ -367,11 +422,13 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
                 parent_id: child.parent_id,
                 sender_label: "SOKO NEST",
                 kind: "INFO",
-                text: `${child.name} picked up safely with your secret Pickup OTP.${
-                  evalResult.verified
-                    ? " Verified Child-Day recorded on Sponsor Ledger."
-                    : ""
-                }`,
+                text: earlyMedicalPickup
+                  ? `${child.name} released immediately via Early Medical Pickup (tagged early_medical_pickup). Wishing your family well.`
+                  : `${child.name} picked up safely with your secret Pickup OTP.${
+                      evalResult.verified
+                        ? " Verified Child-Day recorded on Sponsor Ledger."
+                        : ""
+                    }`,
                 timestamp: now,
               },
               ...prev.sms_inbox,
@@ -379,7 +436,12 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
           : prev.sms_inbox,
       }));
 
-      return { ok: true, verified: evalResult.verified, reason: evalResult.reason };
+      return {
+        ok: true,
+        verified: evalResult.verified,
+        earlyMedicalPickup,
+        reason: evalResult.reason,
+      };
     },
     [commit, state.bookings, state.children, state.demo_fast_forward_4h, state.payments, state.sessions]
   );
@@ -389,7 +451,8 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
       sessionId: string,
       nationalIdLast4: string,
       secretWord: string,
-      reason = "Dead phone battery at market pickup"
+      reason = "Dead phone battery at market pickup",
+      options?: { earlyMedicalPickup?: boolean }
     ): CheckActionResult => {
       const target = state.sessions.find((s) => s.id === sessionId);
       if (!target) return { ok: false, error: "Session not found." };
@@ -400,6 +463,7 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
       const idMatch = nationalIdLast4.trim() === parent.national_id_last4;
       const wordMatch = secretWord.trim().toUpperCase() === parent.secret_word.toUpperCase();
       const now = new Date().toISOString();
+      const earlyMedicalPickup = Boolean(options?.earlyMedicalPickup);
 
       if (!idMatch || !wordMatch) {
         commit((prev) => ({
@@ -445,7 +509,8 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
         ...target,
         check_out_time: now,
         override_used: true,
-        override_reason: reason,
+        override_reason: earlyMedicalPickup ? `${reason} (early_medical_pickup)` : reason,
+        early_medical_pickup: earlyMedicalPickup,
         routine: { ...target.routine, pickup: true },
         security_log: [
           {
@@ -453,7 +518,9 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
             timestamp: now,
             entered_otp: `ID:**${parent.national_id_last4}`,
             reason: "DEAD_PHONE_OVERRIDE",
-            note: `Authenticated Dead-Phone Fallback (${reason}).`,
+            note: `Authenticated Dead-Phone Fallback (${reason}${
+              earlyMedicalPickup ? " — early_medical_pickup" : ""
+            }).`,
           },
           ...target.security_log,
         ],
@@ -471,14 +538,21 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
             parent_id: parent.id,
             sender_label: "SOKO NEST",
             kind: "INFO",
-            text: `${child.name} released via Dead-Phone Fallback Override (ID + verbal secret word verified and audit-logged).`,
+            text: earlyMedicalPickup
+              ? `${child.name} released immediately via Dead-Phone Override & Early Medical Pickup (audit-logged).`
+              : `${child.name} released via Dead-Phone Fallback Override (ID + verbal secret word verified and audit-logged).`,
             timestamp: now,
           },
           ...prev.sms_inbox,
         ],
       }));
 
-      return { ok: true, verified: evalResult.verified, reason: evalResult.reason };
+      return {
+        ok: true,
+        verified: evalResult.verified,
+        earlyMedicalPickup,
+        reason: evalResult.reason,
+      };
     },
     [commit, state.children, state.demo_fast_forward_4h, state.parents, state.payments, state.sessions]
   );
@@ -519,21 +593,13 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
       const levelUpSuggested = newConsecutive >= 3 && Boolean(nextLevel);
       const now = new Date().toISOString();
 
-      const copy = buildSwahiliReportCopy({
-        parentName: parent?.name ?? "Mama",
+      const smsTextSw = buildSwahiliProgressSms({
         childName: child.name,
         skillArea,
         status,
         levelUpSuggested,
         nextLevel,
       });
-
-      const voiceFile =
-        status === "Mastered"
-          ? "/audio/report-mastered.mp3"
-          : status === "Developing"
-          ? "/audio/report-developing.mp3"
-          : "/audio/report-emerging.mp3";
 
       const report: Report = {
         id: `rep-${Date.now().toString(36)}`,
@@ -542,12 +608,13 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
         date: now.slice(0, 10),
         skill_area: skillArea,
         status,
-        voice_file_url: voiceFile,
-        swahili_transcript: copy.swahili,
-        english_translation: copy.english,
+        sms_text_sw: smsTextSw,
         level_up_suggested: levelUpSuggested,
         created_at: now,
       };
+
+      // Push short Kiswahili progress SMS live into /parent SMS Inbox when Mastered is tapped
+      const shouldPushSmsNow = Boolean(parent && status === "Mastered");
 
       commit((prev) => ({
         ...prev,
@@ -555,22 +622,21 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
           c.id === childId ? { ...c, consecutive_mastered_count: newConsecutive } : c
         ),
         reports: [report, ...prev.reports],
-        sms_inbox: parent
-          ? [
-              {
-                id: `sms-rep-${Date.now().toString(36)}`,
-                parent_id: parent.id,
-                sender_label: "SOKO NEST",
-                kind: "VOICE_NOTICE",
-                text: `Kiswahili Voice Report ready: ${child.name} logged "${status}" (${skillArea}).${
-                  levelUpSuggested ? ` Ready to move up to ${nextLevel}!` : ""
-                } Dial *384*254# -> 3 to listen.`,
-                report_id: report.id,
-                timestamp: now,
-              },
-              ...prev.sms_inbox,
-            ]
-          : prev.sms_inbox,
+        sms_inbox:
+          shouldPushSmsNow && parent
+            ? [
+                {
+                  id: `sms-rep-${Date.now().toString(36)}`,
+                  parent_id: parent.id,
+                  sender_label: "SOKO NEST SMS",
+                  kind: "PROGRESS_SMS",
+                  text: smsTextSw,
+                  report_id: report.id,
+                  timestamp: now,
+                },
+                ...prev.sms_inbox,
+              ]
+            : prev.sms_inbox,
       }));
 
       return report;
@@ -628,10 +694,6 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
     [commit]
   );
 
-  const logVoiceReportPlayed = useCallback((_parentId: string, _reportId: string) => {
-    // Voice callback plays directly on feature-phone IVR without cluttering SMS inbox
-  }, []);
-
   const resetDemoData = useCallback(() => {
     const fresh = createInitialSeedState();
     setState(fresh);
@@ -645,6 +707,7 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
       syncMode,
       isOnline,
       bookSlotAndPay,
+      sendLatestReportSms,
       checkInPaidBooking,
       checkOutWithOtp,
       checkOutWithOverride,
@@ -653,7 +716,6 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
       approveLevelUp,
       sponsorNest,
       setDemoFastForward4h,
-      logVoiceReportPlayed,
       resetDemoData,
     }),
     [
@@ -662,6 +724,7 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
       syncMode,
       isOnline,
       bookSlotAndPay,
+      sendLatestReportSms,
       checkInPaidBooking,
       checkOutWithOtp,
       checkOutWithOverride,
@@ -670,7 +733,6 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
       approveLevelUp,
       sponsorNest,
       setDemoFastForward4h,
-      logVoiceReportPlayed,
       resetDemoData,
     ]
   );

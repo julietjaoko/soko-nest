@@ -1,5 +1,5 @@
 export interface HubEconomicsInputs {
-  enrolledChildren: number;
+  enrolledChildren: number; // Daily paid slots baseline: 20 (buffered with 24–25 enrolled children)
   operatingDays: number;
   motherDailyFeeKes: number;
   partnerSubsidyKes: number;
@@ -27,7 +27,8 @@ export interface HubEconomicsOutput {
   hubNetSurplusKes: number;
   unitCostPerChildDayKes: number;
   fundingGapPerChildDayKes: number;
-  telecomCostPerHubKes: number;
+  smsCostPerHubKes: number;
+  sharedUssdFixedRentalKes: number;
   platformNetMarginPerHubKes: number;
   networkRevenue35HubsKes: number;
   networkRevenue40HubsKes: number;
@@ -62,7 +63,7 @@ export const LAUNCH_KIT_ITEMS = [
   },
   {
     id: "montessori",
-    item: "Tactile Montessori equipment (counting boards, abacuses, tracing sets)",
+    item: "Tactile Montessori equipment (wooden counting boards, abacuses, tracing sets)",
     costKes: 5500,
   },
   {
@@ -77,7 +78,8 @@ export const LAUNCH_KIT_ITEMS = [
   },
 ] as const;
 
-export const TELECOM_COST_PER_HUB_KES = 1280;
+export const SMS_COST_PER_HUB_KES = 500;
+export const SHARED_USSD_FIXED_RENTAL_KES = 3000;
 
 export function calculateHubEconomics(inputs: HubEconomicsInputs): HubEconomicsOutput {
   const monthlyChildDays = Math.max(1, inputs.enrolledChildren * inputs.operatingDays);
@@ -102,9 +104,18 @@ export function calculateHubEconomics(inputs: HubEconomicsInputs): HubEconomicsO
   const unitCostPerChildDayKes = totalOperationalCostsKes / monthlyChildDays;
   const fundingGapPerChildDayKes = unitCostPerChildDayKes - inputs.motherDailyFeeKes;
 
-  const platformNetMarginPerHubKes = platformFeeKes - TELECOM_COST_PER_HUB_KES;
-  const networkRevenue35HubsKes = Math.max(0, platformNetMarginPerHubKes * 35);
-  const networkRevenue40HubsKes = Math.max(0, platformNetMarginPerHubKes * 40);
+  // Low-cost SMS (~KES 500/hub/mo) + shared USSD channel rental (~KES 3,000/mo platform-wide)
+  const netBeforeFixedPerHub = platformFeeKes - SMS_COST_PER_HUB_KES;
+  const amortizedUssdAt40 = Math.round(SHARED_USSD_FIXED_RENTAL_KES / 40);
+  const platformNetMarginPerHubKes = netBeforeFixedPerHub - amortizedUssdAt40;
+  const networkRevenue35HubsKes = Math.max(
+    0,
+    netBeforeFixedPerHub * 35 - SHARED_USSD_FIXED_RENTAL_KES
+  );
+  const networkRevenue40HubsKes = Math.max(
+    0,
+    netBeforeFixedPerHub * 40 - SHARED_USSD_FIXED_RENTAL_KES
+  );
 
   return {
     monthlyChildDays,
@@ -121,7 +132,8 @@ export function calculateHubEconomics(inputs: HubEconomicsInputs): HubEconomicsO
     hubNetSurplusKes,
     unitCostPerChildDayKes,
     fundingGapPerChildDayKes,
-    telecomCostPerHubKes: TELECOM_COST_PER_HUB_KES,
+    smsCostPerHubKes: SMS_COST_PER_HUB_KES,
+    sharedUssdFixedRentalKes: SHARED_USSD_FIXED_RENTAL_KES,
     platformNetMarginPerHubKes,
     networkRevenue35HubsKes,
     networkRevenue40HubsKes,

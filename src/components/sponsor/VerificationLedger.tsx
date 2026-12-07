@@ -59,7 +59,7 @@ export function VerificationLedger({
           <thead>
             <tr className="border-b border-[#E2E8F0] bg-[#FAF9F6] text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
               <th className="px-5 py-3">Child Alias</th>
-              <th className="px-4 py-3">M-Pesa Skin-in-Game</th>
+              <th className="px-4 py-3">Lipa na M-Pesa Till (KES 0 Fee)</th>
               <th className="px-4 py-3">Check-In / Pickup</th>
               <th className="px-4 py-3">Gate Method</th>
               <th className="px-4 py-3">Verification Status</th>
@@ -130,6 +130,11 @@ export function VerificationLedger({
                       <span className="inline-flex items-center gap-1 rounded-md border border-[#BBF7D0] bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-semibold text-[#0F5132]">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         Verified Child-Day
+                      </span>
+                    ) : session.early_medical_pickup ? (
+                      <span className="inline-flex items-center gap-1 rounded-md border border-[#E2E8F0] bg-[#FAF9F6] px-2.5 py-1 text-[11px] font-semibold text-[#475569]">
+                        <Clock className="h-3.5 w-3.5" />
+                        Early Medical Pickup
                       </span>
                     ) : session.check_out_time ? (
                       <span className="inline-flex items-center gap-1 rounded-md border border-[#FED7AA] bg-[#FDF4F0] px-2.5 py-1 text-[11px] font-semibold text-[#C25934]">

@@ -37,6 +37,7 @@ export interface Booking {
   parent_id: string;
   date: string;
   fee_kes: number;
+  plan?: "daily" | "weekly";
   payment_status: "pending" | "paid";
   pickup_otp: string;
 }
@@ -68,6 +69,7 @@ export interface Session {
   check_out_time: string | null;
   override_used: boolean;
   override_reason: string | null;
+  early_medical_pickup: boolean;
   verified: boolean;
   routine: RoutineTicks;
   security_log: SecurityAlertEntry[];
@@ -80,9 +82,7 @@ export interface Report {
   date: string;
   skill_area: SkillArea;
   status: MasteryStatus;
-  voice_file_url: string;
-  swahili_transcript: string;
-  english_translation: string;
+  sms_text_sw: string;
   level_up_suggested: boolean;
   created_at: string;
 }
@@ -92,13 +92,13 @@ export interface Payment {
   booking_id: string;
   nest_id: string;
   amount_kes: number;
-  method: "M-Pesa STK";
+  method: "M-Pesa Buy Goods Till - KES 0 fee";
   status: "simulated_paid";
   mpesa_ref: string;
   timestamp: string;
 }
 
-export type SmsKind = "INFO" | "OTP" | "SECURITY_ALERT" | "VOICE_NOTICE";
+export type SmsKind = "INFO" | "OTP" | "SECURITY_ALERT" | "PROGRESS_SMS";
 
 export interface SmsMessage {
   id: string;
