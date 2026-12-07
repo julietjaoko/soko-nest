@@ -380,7 +380,7 @@ export async function createUssdBookingInSupabase(
     security_log: [],
   };
 
-  const planLabel = params.plan === "weekly" ? "Weekly Pass (KES 500)" : "Daily Slot (KES 100)";
+  const planLabel = params.plan === "weekly" ? "Weekly Pass (KES 500)" : "Daily Slot (KES 120)";
   const smsEntry: SmsMessage = {
     id: `sms-ussd-${Date.now().toString(36)}`,
     parent_id: parent.id,
@@ -427,7 +427,7 @@ export async function getUssdBookingStatusFromSupabase(
     .maybeSingle();
 
   if (!session) {
-    return `No active booking for ${child.name} today. Dial *384*35481# and press 1 to book (KES 100).`;
+    return `No active booking for ${child.name} today. Dial *384*35481# and press 1 to book (KES 120).`;
   }
 
   if (session.check_out_time) {

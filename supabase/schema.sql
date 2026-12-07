@@ -33,7 +33,7 @@ create table if not exists public.bookings (
   child_id text not null references public.children(id) on delete cascade,
   parent_id text not null references public.parents(id) on delete cascade,
   date text not null,
-  fee_kes integer not null default 100,
+  fee_kes integer not null default 120,
   plan text default 'daily',
   payment_status text not null check (payment_status in ('pending', 'paid')),
   pickup_otp text not null,

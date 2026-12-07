@@ -2,7 +2,7 @@ import { Payment, Session } from "./types";
 
 export const MIN_VERIFIED_MINUTES = 240; // 4 hours anti-collusion rule
 export const PARTNER_SUBSIDY_PER_DAY_KES = 40;
-export const PARENT_DAILY_FEE_KES = 100;
+export const PARENT_DAILY_FEE_KES = 120;
 export const PARENT_WEEKLY_PASS_KES = 500;
 export const PLATFORM_FEE_RATE = 0.1;
 

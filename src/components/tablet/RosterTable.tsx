@@ -134,7 +134,7 @@ export function RosterTable({
                     </span>
                     {isPaid && (
                       <span className="font-mono-num rounded-md border border-[#BBF7D0] bg-[#F0F7F4] px-2 py-0.5 text-[11px] font-medium text-[#0F5132]">
-                        KES {booking?.fee_kes ?? payment?.amount_kes ?? 100} Till (KES 0 fee)
+                        KES {booking?.fee_kes ?? payment?.amount_kes ?? 120} Till (KES 0 fee)
                       </span>
                     )}
                   </div>

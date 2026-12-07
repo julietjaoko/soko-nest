@@ -19,7 +19,7 @@ Soko Nest is an operating system, safety layer, and verified-impact ledger desig
 - `nests`: `id`, `name`, `location`, `capacity` (fixed default: 20), `active_caregivers`
 - `parents`: `id`, `name`, `phone`, `secret_word`, `national_id_last4`
 - `children`: `id`, `name`, `age`, `level` (`Seed` | `Sprout` | `Bloom`), `parent_id`, `consecutive_mastered_count`
-- `bookings`: `id`, `child_id`, `parent_id`, `date`, `fee_kes` (100), `payment_status` (`pending` | `paid`), `pickup_otp`
+- `bookings`: `id`, `child_id`, `parent_id`, `date`, `fee_kes` (120), `payment_status` (`pending` | `paid`), `pickup_otp`
 - `sessions`: `id`, `booking_id`, `child_id`, `otp_code`, `check_in_time`, `check_out_time`, `override_used` (boolean), `override_reason`, `early_medical_pickup` (boolean), `verified` (boolean)
 - `reports`: `id`, `child_id`, `date`, `skill_area`, `status` (`Emerging` | `Developing` | `Mastered`), `sms_text_sw`, `level_up_suggested` (boolean)
 - `payments`: `id`, `booking_id`, `amount_kes`, `method` (`M-Pesa Buy Goods Till - KES 0 fee`), `status` (`simulated_paid`), `timestamp`
@@ -33,7 +33,7 @@ Soko Nest is an operating system, safety layer, and verified-impact ledger desig
 
 | Priority | Feature | Implementation Details |
 | :--- | :--- | :--- |
-| **MUST** | Book & Pay (`/parent`) | USSD simulator wired to a real `POST /api/ussd` endpoint (`CON`/`END` protocol) paired with an SMS Inbox preview; triggers simulated Lipa na M-Pesa Buy Goods (Till) STK push (KES 100, KES 0 customer/merchant fee) and delivers a secret 4-digit Pickup OTP via SMS. |
+| **MUST** | Book & Pay (`/parent`) | USSD simulator wired to a real `POST /api/ussd` endpoint (`CON`/`END` protocol) paired with an SMS Inbox preview; triggers simulated Lipa na M-Pesa Buy Goods (Till) STK push (KES 120, KES 0 customer/merchant fee) and delivers a secret 4-digit Pickup OTP via SMS. |
 | **MUST** | Hub Tablet Check-In/Out (`/tablet`) | 1-tap Check-In for paid bookings at drop-off (keeping the Pickup OTP secret); secret 4-digit Pickup OTP input at check-out to terminate and verify the child-day. Features immediate visual error states for invalid OTPs (sending an SMS alert to `/parent`), optional Early Medical Pickup flag, and an authenticated Dead-Phone Fallback Override (National ID last 4 + verbal passphrase), creating an audit log entry. |
 | **MUST** | Daily Roster & Milestone Tracking (`/tablet`) | Checklists for intake, fortified nutritional feed, structured play, rest intervals, and release. Features single-touch assessment (`Emerging` / `Developing` / `Mastered`); 3 successive `Mastered` inputs raise an elevation prompt for caregiver review. |
 | **MUST** | Caregiver Audio-Guided Activity Cards (`/tablet`) | Offline-ready Seed (2–3 yrs), Sprout (3–4 yrs), and Bloom (4–5 yrs) physical activity cards (e.g., *Soko Count* with bottle caps, *Herufi za Matunda* with market fruits). Includes 30-second audio coaching prompts in Kiswahili/English, low-cost materials checklist, 15-minute activity timer, and 1-tap Emerging/Developing/Mastered logging. Children stay 100% screen-free. |
@@ -44,7 +44,7 @@ Soko Nest is an operating system, safety layer, and verified-impact ledger desig
 
 ## 4. The 90-Second Live Demo Story
 
-1. **Book & Pay (`/parent`):** Mercy, an open-air market tomato vendor, dials the USSD simulator (hitting the live `/api/ussd` endpoint), approves the simulated Lipa na M-Pesa Buy Goods STK prompt (KES 100, KES 0 fee), and receives her secret 4-digit Pickup OTP in the SMS Inbox preview.
+1. **Book & Pay (`/parent`):** Mercy, an open-air market tomato vendor, dials the USSD simulator (hitting the live `/api/ussd` endpoint), approves the simulated Lipa na M-Pesa Buy Goods STK prompt (KES 120, KES 0 fee), and receives her secret 4-digit Pickup OTP in the SMS Inbox preview.
 2. **Check-In & Activity Cards (`/tablet`):** The caregiver taps Check In next to Mercy's paid booking (never seeing the secret Pickup OTP), opens today's offline-ready Seed/Sprout/Bloom Activity Card (e.g., *Soko Count* using real bottle caps), plays the 30-second audio coaching prompt, and starts the 15-minute physical activity timer—keeping the children 100% screen-free.
 3. **Hero Trust Moment ("Instant Mama Trust Loop"):** The caregiver registers a `Mastered` milestone on `/tablet`. Mercy selects "Report" via USSD (or checks her SMS Inbox) and immediately receives a crisp, plain-Kiswahili SMS summarizing what her child mastered today.
 4. **Security & Protocol Enforcement (`/tablet`):** At pickup, the presenter enters an invalid OTP to trigger the immediate high-visibility security alert state (and Wrong-OTP SMS alert on `/parent`), followed by successful validation using Mercy's secret Pickup OTP (or the Dead-Phone Fallback Override) to mark the child-day as verified.
@@ -54,7 +54,7 @@ Soko Nest is an operating system, safety layer, and verified-impact ledger desig
 
 ### Revenue Architecture
 
-- **Direct Vendor Fees:** Mothers pay KES 100/day via Lipa na M-Pesa Buy Goods (Till — KES 0 customer and merchant fee for transactions up to KES 200), with an optional KES 500 Monday-paid weekly pass (materially lower than the KES 150–300/day in forfeited trade revenue caused by unsupervised childcare).
+- **Direct Vendor Fees:** Mothers pay KES 120/day via Lipa na M-Pesa Buy Goods (Till — KES 0 customer and merchant fee for transactions up to KES 200), with an optional KES 500 Monday-paid weekly pass (materially lower than the KES 150–300/day in forfeited trade revenue caused by unsupervised childcare).
 - **Institutional Outcome Funding:** County administrations, NGO partners, and FMCG brands contribute KES 40/verified child-day in verifiable, leakage-free programmatic subsidies.
 - **Platform Take-Rate:** Soko Nest retains a 10% operational platform fee on gross aggregate hub throughput.
 
@@ -62,17 +62,17 @@ Soko Nest is an operating system, safety layer, and verified-impact ledger desig
 
 | Line Item | Calculation Basis | Monthly (KES) |
 | :--- | :--- | ---: |
-| **Mother Daily Fees** | KES 100 × 520 child-days | 52,000 |
+| **Mother Daily Fees** | KES 120 × 520 child-days | 62,400 |
 | **Verified Partner Subsidy** | KES 40 × 520 verified child-days | 20,800 |
-| **Gross Hub Revenue** | Total Hub Inflow | **72,800** |
+| **Gross Hub Revenue** | Total Hub Inflow | **83,200** |
 | 2 Paid Core Caregivers | KES 23,000 × 2 (inclusive of statutory benefits/housing) | 46,000 |
 | Fortified Porridge (10:00 AM) | KES 15 × 520 child-days | 7,800 |
 | Host Facility Space/Utilities | Dedicated weekday church or community annex allotment | 5,000 |
 | Sanitation, Teaching Supplies & Cellular Data | Soap, sanitizers, chalk, consumables, KES 500 data allowance | 3,500 |
 | Child Accident Micro-Insurance | KES 3 × 520 child-days | 1,560 |
-| Soko Nest Platform Software Fee (10%) | 10% of Gross Hub Revenue | 7,280 |
-| **Total Hub Operational Costs** | Total Hub Outflow | **71,140** |
-| **Hub Net Surplus** | Retained locally by community hub host & care staff | **+1,660** |
+| Soko Nest Platform Software Fee (10%) | 10% of Gross Hub Revenue | 8,320 |
+| **Total Hub Operational Costs** | Total Hub Outflow | **72,180** |
+| **Hub Net Surplus** | Retained locally by community hub host & care staff | **+11,020** |
 
 ### Calculator Formulas & CapEx Parameters
 

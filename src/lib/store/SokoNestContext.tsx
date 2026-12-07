@@ -275,7 +275,7 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
         security_log: [],
       };
 
-      const planLabel = plan === "weekly" ? "Weekly Pass (KES 500)" : "Daily Slot (KES 100)";
+      const planLabel = plan === "weekly" ? "Weekly Pass (KES 500)" : "Daily Slot (KES 120)";
       const parent = state.parents.find((p) => p.id === parentId);
       const otpSmsText = `Lipa na M-Pesa Buy Goods (Till — KES 0 fee) ${planLabel} confirmed (${mpesaRef}) for ${
         child?.name ?? "child"

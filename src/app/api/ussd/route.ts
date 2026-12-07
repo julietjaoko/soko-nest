@@ -185,14 +185,14 @@ export async function POST(request: NextRequest) {
 
           const sms = await sendAfricasTalkingSms(
             phoneNumber,
-            `Karibu Soko Nest, ${motherName}! ${childName} (${level}) is registered at Wakulima Nest. Dial ${SERVICE_CODE} anytime to book (KES 100 Lipa na M-Pesa Till).`
+            `Karibu Soko Nest, ${motherName}! ${childName} (${level}) is registered at Wakulima Nest. Dial ${SERVICE_CODE} anytime to book (KES 120 Lipa na M-Pesa Till).`
           );
           smsSent = sms.sent;
           actionHeader = "REG_COMPLETE";
 
           responseText = [
             `END Registration complete! Welcome ${motherName} & ${childName} (${level}).`,
-            `Dial ${SERVICE_CODE} again to book today's slot (KES 100).`,
+            `Dial ${SERVICE_CODE} again to book today's slot (KES 120).`,
           ].join("\n");
         } catch (err) {
           console.error("[USSD] Registration error:", err);
@@ -215,7 +215,7 @@ export async function POST(request: NextRequest) {
         registered
           ? `CON Welcome back, ${motherFirst} (${childLabel})`
           : "CON Welcome to Soko Nest",
-        "1. Book Today (KES 100)",
+        "1. Book Today (KES 120)",
         "2. Weekly Pass (KES 500)",
         "3. Check Booking Status",
         "4. Change Secret Word",
@@ -223,7 +223,7 @@ export async function POST(request: NextRequest) {
       actionHeader = "MAIN_MENU";
     } else if (normalized === "1" || normalized === "2") {
       const isWeekly = normalized === "2";
-      const amount = isWeekly ? "KES 500 (Weekly Pass)" : "KES 100 (Today)";
+      const amount = isWeekly ? "KES 500 (Weekly Pass)" : "KES 120 (Today)";
       const targetChild = registered?.child.name ?? "Wakulima Nest";
       responseText = [
         "CON Lipa na M-Pesa Till 842910 (KES 0 fee)",
@@ -234,7 +234,7 @@ export async function POST(request: NextRequest) {
       actionHeader = isWeekly ? "CONFIRM_WEEKLY" : "CONFIRM_DAILY";
     } else if (normalized === "1*1" || normalized === "2*1") {
       const plan = normalized.startsWith("2") ? "weekly" : "daily";
-      const feeLabel = plan === "weekly" ? "KES 500 Weekly Pass" : "KES 100";
+      const feeLabel = plan === "weekly" ? "KES 500 Weekly Pass" : "KES 120";
       actionHeader = plan === "weekly" ? "BOOK_WEEKLY" : "BOOK_DAILY";
 
       let otp = generatePickupOtp();

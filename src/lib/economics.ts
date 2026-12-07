@@ -37,7 +37,7 @@ export interface HubEconomicsOutput {
 export const SPEC_BASELINE_ECONOMICS: HubEconomicsInputs = {
   enrolledChildren: 20,
   operatingDays: 26,
-  motherDailyFeeKes: 100,
+  motherDailyFeeKes: 120,
   partnerSubsidyKes: 40,
   caregiverCount: 2,
   caregiverMonthlyWageKes: 23000,
