@@ -18,7 +18,7 @@ interface LearnedTodayBarProps {
   onApproveLevelUp: (childId: string) => void;
 }
 
-const SKILL_AREAS: SkillArea[] = ["Soko Count", "Herufi za Matunda", "Social Play"];
+const SKILL_AREAS: SkillArea[] = ["Counting", "Letter Sounds", "Oral Language"];
 const STATUSES: MasteryStatus[] = ["Emerging", "Developing", "Mastered"];
 
 export function LearnedTodayBar({
@@ -28,7 +28,7 @@ export function LearnedTodayBar({
   onLogMilestone,
   onApproveLevelUp,
 }: LearnedTodayBarProps) {
-  const [skillArea, setSkillArea] = useState<SkillArea>("Soko Count");
+  const [skillArea, setSkillArea] = useState<SkillArea>("Counting");
   const [justSaved, setJustSaved] = useState<MasteryStatus | null>(null);
 
   const handleTap = (status: MasteryStatus) => {

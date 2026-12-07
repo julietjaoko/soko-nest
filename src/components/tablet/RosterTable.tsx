@@ -2,10 +2,10 @@
 
 import React, { useRef, useState } from "react";
 import {
+  BookOpenCheck,
   CheckCircle2,
   Clock,
   CupSoda,
-  Gamepad2,
   KeyRound,
   LogIn,
   LogOut,
@@ -41,7 +41,7 @@ interface RosterTableProps {
     status: MasteryStatus
   ) => Report | null;
   onApproveLevelUp: (childId: string) => void;
-  onLaunchGameForChild: (childId: string) => void;
+  onOpenActivityForLevel: (level: Child["level"]) => void;
 }
 
 const ROUTINE_STEPS: {
@@ -51,7 +51,7 @@ const ROUTINE_STEPS: {
 }[] = [
   { key: "arrival", label: "Arrival", icon: LogIn },
   { key: "porridge", label: "Porridge", icon: CupSoda },
-  { key: "games", label: "Games", icon: Gamepad2 },
+  { key: "games", label: "Play", icon: BookOpenCheck },
   { key: "rest", label: "Rest", icon: Moon },
   { key: "pickup", label: "Pickup", icon: LogOut },
 ];
@@ -84,7 +84,7 @@ export function RosterTable({
   onToggleRoutine,
   onLogMilestone,
   onApproveLevelUp,
-  onLaunchGameForChild,
+  onOpenActivityForLevel,
 }: RosterTableProps) {
   const today = new Date().toISOString().slice(0, 10);
   const [playingRestChildId, setPlayingRestChildId] = useState<string | null>(null);
@@ -208,11 +208,11 @@ export function RosterTable({
                   <>
                     <button
                       type="button"
-                      onClick={() => onLaunchGameForChild(child.id)}
+                      onClick={() => onOpenActivityForLevel(child.level)}
                       className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-4 text-sm font-medium text-[#1E293B] hover:border-[#0F5132] hover:text-[#0F5132]"
                     >
-                      <Gamepad2 className="h-4 w-4" />
-                      <span>Play Offline Game</span>
+                      <BookOpenCheck className="h-4 w-4" />
+                      <span>{child.level} Activity Cards</span>
                     </button>
                     <button
                       type="button"

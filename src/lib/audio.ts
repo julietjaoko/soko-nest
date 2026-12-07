@@ -166,11 +166,11 @@ export function buildSwahiliReportCopy(params: {
 }): { swahili: string; english: string } {
   const firstParent = params.parentName.split(" ")[0];
   const skillSw =
-    params.skillArea === "Soko Count"
-      ? "kuhesabu matunda ya Soko Count"
-      : params.skillArea === "Herufi za Matunda"
-      ? "sauti za Herufi za Matunda"
-      : "michezo ya pamoja na wenzake";
+    params.skillArea === "Counting"
+      ? "kuhesabu vifuniko vya chupa na matunda ya sokoni (Soko Count)"
+      : params.skillArea === "Letter Sounds"
+      ? "kutamka sauti za Herufi za Matunda"
+      : "kuzungumza na kusalimiana sokoni (Oral Language)";
 
   if (params.status === "Mastered") {
     const levelUpSw = params.levelUpSuggested

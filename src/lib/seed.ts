@@ -15,7 +15,7 @@ export function createInitialSeedState(): SokoNestState {
   const initialMercyReport = buildSwahiliReportCopy({
     parentName: "Mercy W.",
     childName: "Amina",
-    skillArea: "Soko Count",
+    skillArea: "Counting",
     status: "Developing",
     levelUpSuggested: false,
   });
@@ -23,7 +23,7 @@ export function createInitialSeedState(): SokoNestState {
   const barakaReport = buildSwahiliReportCopy({
     parentName: "Grace M.",
     childName: "Baraka",
-    skillArea: "Herufi za Matunda",
+    skillArea: "Letter Sounds",
     status: "Emerging",
     levelUpSuggested: false,
   });
@@ -31,7 +31,7 @@ export function createInitialSeedState(): SokoNestState {
   const jumaReport = buildSwahiliReportCopy({
     parentName: "Esther N.",
     childName: "Juma",
-    skillArea: "Soko Count",
+    skillArea: "Counting",
     status: "Mastered",
     levelUpSuggested: true,
     nextLevel: "Bloom",
@@ -208,7 +208,7 @@ export function createInitialSeedState(): SokoNestState {
         child_id: "child-amina",
         session_id: "sess-amina-prev",
         date: today,
-        skill_area: "Soko Count",
+        skill_area: "Counting",
         status: "Developing",
         voice_file_url: "/audio/report-developing.mp3",
         swahili_transcript: initialMercyReport.swahili,
@@ -221,7 +221,7 @@ export function createInitialSeedState(): SokoNestState {
         child_id: "child-baraka",
         session_id: "sess-baraka-today",
         date: today,
-        skill_area: "Herufi za Matunda",
+        skill_area: "Letter Sounds",
         status: "Emerging",
         voice_file_url: "/audio/report-emerging.mp3",
         swahili_transcript: barakaReport.swahili,
@@ -234,7 +234,7 @@ export function createInitialSeedState(): SokoNestState {
         child_id: "child-juma",
         session_id: "sess-juma-today",
         date: today,
-        skill_area: "Soko Count",
+        skill_area: "Counting",
         status: "Mastered",
         voice_file_url: "/audio/report-mastered.mp3",
         swahili_transcript: jumaReport.swahili,

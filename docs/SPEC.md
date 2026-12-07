@@ -7,7 +7,7 @@ Soko Nest is an operating system, safety layer, and verified-impact ledger desig
 - **Framework:** Single Next.js (App Router) + Tailwind CSS Progressive Web App (PWA) repository deployed on Vercel.
 - **Core Application Routes:**
   - `/parent`: Lightweight mobile interface for bookings, USSD emulation, and progress updates.
-  - `/tablet`: Offline-first kiosk interface for hub caregivers and child check-ins.
+  - `/tablet`: Offline-first caregiver kiosk interface for hub check-ins, daily roster, and audio-guided physical Activity Cards (100% screen-free for children).
   - `/sponsor`: Live impact verification dashboard and municipal ledger.
   - *Navigation Utility:* Discrete global top-bar switcher enabled for cross-role hackathon evaluation.
 - **Data Layer & Real-Time Sync:** Firebase or Supabase backend. Includes a resilient `localStorage` and `BroadcastChannel` real-time sync fallback, ensuring instantaneous multi-tab state alignment without external internet access or environment credentials.
@@ -35,7 +35,7 @@ Soko Nest is an operating system, safety layer, and verified-impact ledger desig
 | **MUST** | Book & Pay (`/parent`) | USSD simulator interface paired with conversational chat screen; triggers simulated M-Pesa STK push (KES 100) and yields an ephemeral 4-digit Pickup OTP. |
 | **MUST** | Hub Tablet Check-In/Out (`/tablet`) | OTP input to initialize and terminate child-days. Features immediate visual error states for invalid OTPs and an authenticated Dead-Phone Fallback Override (National ID last 4 + verbal passphrase), creating an audit log entry. |
 | **MUST** | Daily Roster & Milestone Tracking (`/tablet`) | Checklists for intake, fortified nutritional feed, structured play, rest intervals, and release. Features single-touch assessment (`Emerging` / `Developing` / `Mastered`); 3 successive `Mastered` inputs raise an elevation prompt for caregiver review. |
-| **MUST** | Dual Offline EdTech Modules (`/tablet`) | *Soko Count* (market inventory/bottle cap numeracy) and *Herufi za Matunda* (phonemic awareness) localized in Kiswahili. Non-text pictorial interface with pre-buffered audio assets, zero connectivity reliance, and automated 10–15 minute play locks. |
+| **MUST** | Caregiver Audio-Guided Activity Cards (`/tablet`) | Offline-ready Seed (2–3 yrs), Sprout (3–4 yrs), and Bloom (4–5 yrs) physical activity cards (e.g., *Soko Count* with bottle caps, *Herufi za Matunda* with market fruits). Includes 30-second audio coaching prompts in Kiswahili/English, low-cost materials checklist, 15-minute activity timer, and 1-tap Emerging/Developing/Mastered logging. Children stay 100% screen-free. |
 | **MUST** | Voice Report Callback (`/parent`) | USSD-triggered synthetic voice callback in Kiswahili delivered to the simulator interface. Designed to batch run on level-ups or weekly closures in production to maintain telecom margins. |
 | **MUST** | Impact & Subsidy Ledger (`/sponsor`) | Reactive streaming counters tracking Verified Child-Days, Cumulative Selling Hours Unlocked, Disbursed Institutional Subsidies (KES 40/day), Platform Service Charges (10%), and an integrated "Sponsor a Nest" onboarding module. |
 | **MUST** | Unit Economic Modeling Engine (`/sponsor`) | Dynamic parameter modeling suite (daily rate, enrolled density, labor count, nutritional overhead, take-rate) initialized to baseline Nairobi market conditions. |
@@ -45,7 +45,7 @@ Soko Nest is an operating system, safety layer, and verified-impact ledger desig
 ## 4. The 90-Second Live Demo Story
 
 1. **Book & Pay (`/parent`):** Mercy, an open-air market tomato vendor, requests enrollment via the USSD/chat portal, validates the simulated KES 100 M-Pesa transaction prompt, and instantly acquires her unique 4-digit verification OTP.
-2. **Check-In & Offline EdTech (`/tablet`):** The caregiver checks in the child using the OTP. Attending children launch *Soko Count*, engaging with offline Kiswahili audio cues constrained by the local 10-minute game loop timer.
+2. **Check-In & Activity Cards (`/tablet`):** The caregiver checks in the child using the OTP, opens today's offline-ready Seed/Sprout/Bloom Activity Card (e.g., *Soko Count* using real bottle caps), plays the 30-second audio coaching prompt, and starts the 15-minute physical activity timer—keeping the children 100% screen-free.
 3. **Hero Trust Moment ("Mama Sees Without Reading"):** The caregiver registers a `Mastered` milestone. Mercy triggers "Report" via USSD on her feature phone interface and immediately receives a contextualized audio summary in Kiswahili outlining her child's daily developmental progress.
 4. **Security & Protocol Enforcement (`/tablet`):** The presenter enters an invalid OTP to trigger the immediate high-visibility security alert state, followed by successful validation using either the authentic OTP or the Dead-Phone Fallback Override protocol to mark the child-day as verified.
 5. **Live Impact & Capital Realization (`/sponsor`):** Navigating to `/sponsor` demonstrates reactive metrics: the Verified Child-Days counter increments, Selling Hours Unlocked updates, and Institutional Subsidies release instantaneously, concluding with an exploration of the interactive Business Calculator.

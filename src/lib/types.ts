@@ -2,7 +2,7 @@ export type ChildLevel = "Seed" | "Sprout" | "Bloom";
 
 export type MasteryStatus = "Emerging" | "Developing" | "Mastered";
 
-export type SkillArea = "Soko Count" | "Herufi za Matunda" | "Social Play";
+export type SkillArea = "Counting" | "Letter Sounds" | "Oral Language";
 
 export interface Nest {
   id: string;

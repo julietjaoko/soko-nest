@@ -2,19 +2,19 @@
 
 import React, { useMemo, useState } from "react";
 import {
+  BookOpenCheck,
   ClipboardList,
   Clock,
   FastForward,
-  Gamepad2,
   ShieldAlert,
   ShieldCheck,
   Users,
 } from "lucide-react";
-import { GameShell } from "@/components/tablet/games/GameShell";
+import { ActivityCardsPanel } from "@/components/tablet/ActivityCardsPanel";
 import { OtpCheckModal } from "@/components/tablet/OtpCheckModal";
 import { RosterTable } from "@/components/tablet/RosterTable";
 import { useSokoNest } from "@/lib/store/SokoNestContext";
-import { Session } from "@/lib/types";
+import { ChildLevel, Session } from "@/lib/types";
 
 export default function TabletPage() {
   const {
@@ -28,8 +28,8 @@ export default function TabletPage() {
     setDemoFastForward4h,
   } = useSokoNest();
 
-  const [activeTab, setActiveTab] = useState<"roster" | "games" | "security">("roster");
-  const [selectedGameChildId, setSelectedGameChildId] = useState<string>("child-amina");
+  const [activeTab, setActiveTab] = useState<"roster" | "activities" | "security">("roster");
+  const [selectedActivityLevel, setSelectedActivityLevel] = useState<ChildLevel>("Sprout");
   const [modalState, setModalState] = useState<{
     open: boolean;
     mode: "check_in" | "check_out";
@@ -77,9 +77,9 @@ export default function TabletPage() {
     setModalState({ open: true, mode, sessionId: session.id });
   };
 
-  const handleLaunchGameForChild = (childId: string) => {
-    setSelectedGameChildId(childId);
-    setActiveTab("games");
+  const handleOpenActivityForLevel = (level: ChildLevel) => {
+    setSelectedActivityLevel(level);
+    setActiveTab("activities");
   };
 
   return (
@@ -95,10 +95,10 @@ export default function TabletPage() {
               </span>
               <span>{nest.location}</span>
               <span>•</span>
-              <span>{nest.active_caregivers} Core Caregivers On Duty</span>
+              <span>100% Screen-Free for Children</span>
             </div>
             <h1 className="text-xl font-semibold tracking-tight text-[#1E293B]">
-              Caregiver Hub Tablet — Gate Security, Roster &amp; Offline Play
+              Caregiver Hub Tablet — Gate Security, Roster &amp; Activity Cards
             </h1>
           </div>
 
@@ -165,15 +165,15 @@ export default function TabletPage() {
 
           <button
             type="button"
-            onClick={() => setActiveTab("games")}
+            onClick={() => setActiveTab("activities")}
             className={`inline-flex min-h-[48px] items-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors ${
-              activeTab === "games"
+              activeTab === "activities"
                 ? "bg-[#0F5132] text-white"
                 : "border border-[#E2E8F0] bg-[#FAF9F6] text-[#475569] hover:text-[#1E293B]"
             }`}
           >
-            <Gamepad2 className="h-4 w-4" />
-            <span>Offline Kiswahili Games</span>
+            <BookOpenCheck className="h-4 w-4" />
+            <span>Activity Cards (Caregiver Coach)</span>
           </button>
 
           <button
@@ -208,17 +208,19 @@ export default function TabletPage() {
           onToggleRoutine={toggleRoutineTick}
           onLogMilestone={logMilestone}
           onApproveLevelUp={approveLevelUp}
-          onLaunchGameForChild={handleLaunchGameForChild}
+          onOpenActivityForLevel={handleOpenActivityForLevel}
         />
       )}
 
-      {activeTab === "games" && (
-        <GameShell
+      {activeTab === "activities" && (
+        <ActivityCardsPanel
+          selectedLevel={selectedActivityLevel}
+          onSelectLevel={setSelectedActivityLevel}
           childrenList={state.children}
           sessions={state.sessions}
-          selectedChildId={selectedGameChildId}
-          onSelectChild={setSelectedGameChildId}
+          reports={state.reports}
           onLogMilestone={logMilestone}
+          onApproveLevelUp={approveLevelUp}
         />
       )}
 
