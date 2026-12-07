@@ -3,6 +3,7 @@ import { createInitialSeedState } from "../seed";
 import {
   Booking,
   Child,
+  ChildLevel,
   Nest,
   Parent,
   Payment,
@@ -191,11 +192,10 @@ export async function fetchFullStateFromSupabase(
   };
 }
 
-// Finds or dynamically registers a market trader dialing *384*35481# on Africa's Talking
-async function resolveOrCreateTrader(
+export async function findRegisteredTrader(
   supabase: SupabaseClient,
   phoneNumber: string
-): Promise<{ parent: Parent; child: Child; nestId: string }> {
+): Promise<{ parent: Parent; child: Child; nestId: string } | null> {
   await ensureSupabaseSeeded(supabase);
 
   const [parentsRes, childrenRes, nestsRes] = await Promise.all([
@@ -211,7 +211,7 @@ async function resolveOrCreateTrader(
   const incomingDigits = normalizePhoneDigits(phoneNumber);
   const incomingLast9 = incomingDigits.slice(-9);
 
-  let parent = parents.find((p) => {
+  const parent = parents.find((p) => {
     const pDigits = normalizePhoneDigits(p.phone);
     return (
       pDigits === incomingDigits ||
@@ -219,40 +219,102 @@ async function resolveOrCreateTrader(
     );
   });
 
-  if (parent) {
-    const child = children.find((c) => c.parent_id === parent!.id);
-    if (child) {
-      return { parent, child, nestId };
-    }
+  if (!parent) return null;
+  const child = children.find((c) => c.parent_id === parent.id);
+  if (!child) return null;
+
+  return { parent, child, nestId };
+}
+
+export async function registerTraderViaUssd(
+  supabase: SupabaseClient,
+  params: {
+    phoneNumber: string;
+    motherName: string;
+    childName: string;
+    level: ChildLevel;
+    nationalIdLast4: string;
+    secretWord: string;
   }
+): Promise<{ parent: Parent; child: Child }> {
+  await ensureSupabaseSeeded(supabase);
 
-  // If dialing with a brand-new test number in Africa's Talking Simulator, create a zero-PII alias
-  const suffix = incomingDigits.slice(-4) || "0001";
-  const newParentId = `parent-at-${suffix}`;
-  const newChildId = `child-at-${suffix}`;
+  const digits = normalizePhoneDigits(params.phoneNumber);
+  const suffix = digits.slice(-6) || Date.now().toString(36);
+  const parentId = `parent-ussd-${suffix}`;
+  const childId = `child-ussd-${suffix}`;
+  const age = params.level === "Seed" ? 2 : params.level === "Sprout" ? 4 : 5;
 
-  const createdParent: Parent = {
-    id: newParentId,
-    name: `Trader ${suffix}`,
-    phone: phoneNumber || `+25470000${suffix}`,
-    secret_word: "NYANYA",
-    national_id_last4: suffix,
+  const parent: Parent = {
+    id: parentId,
+    name: params.motherName.trim().slice(0, 40),
+    phone: params.phoneNumber.trim(),
+    secret_word: params.secretWord.trim().toUpperCase().slice(0, 20),
+    national_id_last4: params.nationalIdLast4.trim().slice(-4),
     occupation: "Wakulima Market Trader (USSD)",
   };
 
-  const createdChild: Child = {
-    id: newChildId,
-    name: `Child-${suffix}`,
-    age: 4,
-    level: "Sprout",
-    parent_id: newParentId,
+  const child: Child = {
+    id: childId,
+    name: params.childName.trim().slice(0, 30),
+    age,
+    level: params.level,
+    parent_id: parentId,
     consecutive_mastered_count: 0,
   };
 
-  await supabase.from("parents").upsert(createdParent, { onConflict: "id" });
-  await supabase.from("children").upsert(createdChild, { onConflict: "id" });
+  const { error: parentErr } = await supabase
+    .from("parents")
+    .upsert(parent, { onConflict: "id" });
+  if (parentErr) {
+    throw new Error(`Parent insert failed: ${parentErr.message}`);
+  }
 
-  return { parent: createdParent, child: createdChild, nestId };
+  const { error: childErr } = await supabase
+    .from("children")
+    .upsert(child, { onConflict: "id" });
+  if (childErr) {
+    throw new Error(`Child insert failed: ${childErr.message}`);
+  }
+
+  return { parent, child };
+}
+
+export async function updateParentSecretWordInSupabase(
+  supabase: SupabaseClient,
+  parentId: string,
+  newSecretWord: string
+): Promise<void> {
+  const cleaned = newSecretWord.trim().toUpperCase().slice(0, 20);
+  const { error } = await supabase
+    .from("parents")
+    .update({ secret_word: cleaned })
+    .eq("id", parentId);
+
+  if (error) {
+    throw new Error(`Secret word update failed: ${error.message}`);
+  }
+}
+
+// Finds an existing trader or falls back cleanly
+async function resolveOrCreateTrader(
+  supabase: SupabaseClient,
+  phoneNumber: string
+): Promise<{ parent: Parent; child: Child; nestId: string }> {
+  const existing = await findRegisteredTrader(supabase, phoneNumber);
+  if (existing) return existing;
+
+  const digits = normalizePhoneDigits(phoneNumber);
+  const suffix = digits.slice(-4) || "0001";
+  const created = await registerTraderViaUssd(supabase, {
+    phoneNumber: phoneNumber || `+25470000${suffix}`,
+    motherName: `Trader ${suffix}`,
+    childName: `Child-${suffix}`,
+    level: "Sprout",
+    nationalIdLast4: suffix,
+    secretWord: "NYANYA",
+  });
+  return { ...created, nestId: "nest-wakulima-01" };
 }
 
 export async function createUssdBookingInSupabase(

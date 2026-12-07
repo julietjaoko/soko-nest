@@ -572,8 +572,8 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
       };
       const evalResult = evaluateSessionVerification(candidate, payment, state.demo_fast_forward_4h);
       const ovrSms = earlyMedicalPickup
-        ? `Soko Nest: ${child.name} released via Dead-Phone Override & Early Medical Pickup (audit-logged).`
-        : `Soko Nest: ${child.name} released via Dead-Phone Fallback Override (ID + verbal secret word verified and audit-logged).`;
+        ? `Soko Nest: ${child.name} released via Dead-Phone Override & Early Medical Pickup. Dial *384*35481# -> 4 anytime to change your secret word.`
+        : `Soko Nest: ${child.name} released via Dead-Phone Fallback Override (verified & audit-logged). Dial *384*35481# -> 4 anytime to change your secret word.`;
       dispatchSandboxSms(parent.phone, ovrSms);
 
       commit((prev) => ({
