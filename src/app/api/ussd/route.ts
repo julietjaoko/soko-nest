@@ -50,10 +50,14 @@ async function parseUssdRequest(request: NextRequest): Promise<UssdPayload> {
 
 export async function GET() {
   const supabase = getSupabaseServerClient();
+  const hasAtKey = Boolean(
+    process.env.AT_API_KEY?.trim() &&
+      process.env.AT_API_KEY.trim() !== "PASTE_YOUR_SANDBOX_API_KEY_HERE"
+  );
   return new NextResponse(
     `Soko Nest Africa's Talking USSD Webhook Active (${SERVICE_CODE}). Database: ${
-      supabase ? "Supabase connected" : "Local fallback"
-    }.`,
+      supabase ? "Supabase configured" : "Local fallback"
+    }. SMS API: ${hasAtKey ? "Configured" : "Missing AT_API_KEY"}.`,
     {
       status: 200,
       headers: { "Content-Type": "text/plain; charset=utf-8" },
@@ -78,6 +82,7 @@ export async function POST(request: NextRequest) {
   let smsSent = false;
 
   if (normalized === "") {
+    // Step 1: Main Menu
     responseText = [
       "CON Welcome to Soko Nest",
       "1. Book Today (KES 100)",
@@ -86,38 +91,57 @@ export async function POST(request: NextRequest) {
     ].join("\n");
     actionHeader = "MAIN_MENU";
   } else if (normalized === "1" || normalized === "2") {
-    const plan = normalized === "2" ? "weekly" : "daily";
+    // Step 2: Simulated Lipa na M-Pesa Buy Goods (Till) Confirmation inside USSD
+    const isWeekly = normalized === "2";
+    const amount = isWeekly ? "KES 500 (Weekly Pass)" : "KES 100 (Today)";
+    responseText = [
+      `CON Lipa na M-Pesa Till 842910 (KES 0 fee)`,
+      `Pay ${amount} for Wakulima Nest?`,
+      "1. Confirm & Pay",
+      "2. Cancel",
+    ].join("\n");
+    actionHeader = isWeekly ? "CONFIRM_WEEKLY" : "CONFIRM_DAILY";
+  } else if (normalized === "1*1" || normalized === "2*1") {
+    // Step 3: Payment Confirmed -> Write to Supabase + Send Secret Pickup OTP via Africa's Talking SMS
+    const plan = normalized.startsWith("2") ? "weekly" : "daily";
     const feeLabel = plan === "weekly" ? "KES 500 Weekly Pass" : "KES 100";
     actionHeader = plan === "weekly" ? "BOOK_WEEKLY" : "BOOK_DAILY";
 
-    responseText =
-      plan === "weekly"
-        ? "END Weekly Pass prompt sent (KES 500, Lipa na M-Pesa Till, KES 0 fee). Your secret Pickup OTP will arrive by SMS."
-        : "END Payment prompt sent (Lipa na M-Pesa Till, KES 0 fee). Your secret Pickup OTP will arrive by SMS.";
+    let otp = generatePickupOtp();
+    let childLabel = "your child";
 
-    if (source === "africas_talking" && phoneNumber) {
-      let otp = generatePickupOtp();
-      let childLabel = "your child";
-
-      if (supabase) {
-        try {
-          const created = await createUssdBookingInSupabase(supabase, {
-            phoneNumber,
-            plan,
-          });
-          otp = created.booking.pickup_otp;
-          childLabel = created.child.name;
-        } catch (err) {
-          console.error("[USSD] Supabase booking insert failed:", err);
-        }
+    if (supabase && phoneNumber) {
+      try {
+        const created = await createUssdBookingInSupabase(supabase, {
+          phoneNumber,
+          plan,
+        });
+        otp = created.booking.pickup_otp;
+        childLabel = created.child.name;
+      } catch (err) {
+        console.error("[USSD] Supabase booking insert failed:", err);
       }
+    }
 
+    if (phoneNumber) {
       const sms = await sendAfricasTalkingSms(
         phoneNumber,
-        `Soko Nest: ${feeLabel} Lipa na M-Pesa Buy Goods (Till - KES 0 fee) confirmed for ${childLabel}. Drop off with caregiver (1-tap check-in). Secret Pickup OTP: ${otp}.`
+        `Soko Nest: ${feeLabel} Lipa na M-Pesa Till (KES 0 fee) confirmed for ${childLabel}. Drop off with caregiver (1-tap check-in). Secret Pickup OTP: ${otp}.`
       );
       smsSent = sms.sent;
+      if (!sms.sent) {
+        console.warn("[USSD] SMS not delivered:", sms.reason);
+      }
     }
+
+    responseText = [
+      `END Payment confirmed (${feeLabel}, Lipa na M-Pesa Till - KES 0 fee).`,
+      "Your secret Pickup OTP has been sent to your SMS inbox.",
+      "Drop off at Wakulima Nest (1-tap check-in, no OTP needed at drop-off).",
+    ].join("\n");
+  } else if (normalized === "1*2" || normalized === "2*2") {
+    responseText = "END Booking cancelled. No payment was made.";
+    actionHeader = "CANCELLED";
   } else if (normalized === "3") {
     actionHeader = "CHECK_STATUS";
     if (supabase && phoneNumber) {
@@ -129,7 +153,7 @@ export async function POST(request: NextRequest) {
       }
     } else {
       responseText =
-        "END Check your SMS Inbox for your latest Wakulima Market Nest check-in confirmation and secret Pickup OTP.";
+        "END Check your SMS inbox for your Wakulima Nest check-in confirmation and secret Pickup OTP.";
     }
   } else {
     responseText = `END Invalid option. Dial ${SERVICE_CODE} again.`;
