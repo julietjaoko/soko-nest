@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --color-stone-bg: #FAF9F6;
+  --color-forest: #0F5132;
+  --color-forest-hover: #0B3D26;
+  --color-terracotta: #C25934;
+  --color-terracotta-hover: #A84928;
+  --color-crimson: #B91C1C;
+  --color-ink: #1E293B;
+  --color-muted: #475569;
+  --color-hairline: #E2E8F0;
+}
+
+html,
+body {
+  background-color: #FAF9F6;
+  color: #1E293B;
+  font-family: var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mono-num {
+  font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
