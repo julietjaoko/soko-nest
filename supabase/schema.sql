@@ -53,7 +53,7 @@ create table if not exists public.sessions (
   override_reason text,
   early_medical_pickup boolean not null default false,
   verified boolean not null default false,
-  routine jsonb not null default '{"arrival":false,"porridge":false,"play":false,"rest":false,"pickup":false}'::jsonb,
+  routine jsonb not null default '{"arrival":false,"play":false,"rest":false,"pickup":false}'::jsonb,
   security_log jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now()
 );

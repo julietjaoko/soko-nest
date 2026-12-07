@@ -62,10 +62,9 @@ export function evaluateSessionVerification(
   } else if (!session.check_out_time) {
     reason = "Child checked in. Awaiting mother's secret Pickup OTP at release.";
   } else if (session.early_medical_pickup) {
-    reason =
-      "Early Medical Pickup logged — child released immediately. KES 40 partner subsidy not claimed (<4h rule).";
+    reason = "Early Medical Pickup logged — child released immediately.";
   } else if (!meetsDurationRule) {
-    reason = `Pickup logged after ${elapsedMinutes} min (minimum 240 min required to unlock KES 40 subsidy).`;
+    reason = `Pickup logged after ${elapsedMinutes} min (minimum 240 min for a full verified child-day).`;
   } else {
     reason = session.override_used
       ? "Verified via Lipa na M-Pesa Till + 1-Tap Check-In + Dead-Phone Override audit (>= 4h)."

@@ -4,7 +4,6 @@ import React, { useMemo, useState } from "react";
 import {
   CheckCircle2,
   Clock,
-  CupSoda,
   KeyRound,
   Lock,
   LogIn,
@@ -38,11 +37,10 @@ interface RosterTableProps {
 type FilterKind = "all" | "waiting" | "checked_in" | "completed";
 
 const CARE_TICKS: {
-  key: "porridge" | "play" | "rest";
+  key: "play" | "rest";
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
-  { key: "porridge", label: "Porridge", icon: CupSoda },
   { key: "play", label: "Play", icon: Sparkles },
   { key: "rest", label: "Rest", icon: Moon },
 ];
@@ -382,17 +380,17 @@ export function RosterTable({
                         {session.verified ? (
                           <>
                             <ShieldCheck className="h-4 w-4" />
-                            <span>Verified Child-Day (+KES 40 Unlocked)</span>
+                            <span>Verified Child-Day</span>
                           </>
                         ) : session.early_medical_pickup ? (
                           <>
                             <Clock className="h-4 w-4" />
-                            <span>Early Medical Pickup (No Subsidy)</span>
+                            <span>Early Medical Pickup</span>
                           </>
                         ) : (
                           <>
                             <Clock className="h-4 w-4" />
-                            <span>Checked Out (&lt;4h — Unverified)</span>
+                            <span>Checked Out (&lt;4h)</span>
                           </>
                         )}
                       </span>
@@ -426,7 +424,7 @@ export function RosterTable({
                       </span>
                     </div>
 
-                    {/* Interactive Care Routine Checks (Porridge, Play, Rest only) */}
+                    {/* Interactive Care Routine Checks (Play, Rest) */}
                     <div className="flex flex-wrap items-center gap-2">
                       {CARE_TICKS.map(({ key, label, icon: Icon }) => {
                         const ticked = session.routine[key];

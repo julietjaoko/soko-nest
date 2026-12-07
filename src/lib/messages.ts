@@ -23,7 +23,7 @@ export function buildSwahiliProgressSms(params: {
   }
 
   if (params.status === "Developing") {
-    return `Soko Nest: ${params.childName} anaendelea vizuri katika ${activityLabel} leo na amekula uji wake.`;
+    return `Soko Nest: ${params.childName} anaendelea vizuri katika ${activityLabel} leo.`;
   }
 
   return `Soko Nest: ${params.childName} ameanza kujifunza ${activityLabel} kwa furaha leo. Mtoto yuko salama.`;

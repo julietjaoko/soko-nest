@@ -144,7 +144,6 @@ export function createInitialSeedState(): SokoNestState {
         verified: false,
         routine: {
           arrival: true,
-          porridge: true,
           play: true,
           rest: false,
           pickup: false,
@@ -166,7 +165,6 @@ export function createInitialSeedState(): SokoNestState {
         verified: false,
         routine: {
           arrival: true,
-          porridge: true,
           play: true,
           rest: true,
           pickup: false,
@@ -188,7 +186,6 @@ export function createInitialSeedState(): SokoNestState {
         verified: true,
         routine: {
           arrival: true,
-          porridge: true,
           play: true,
           rest: true,
           pickup: true,

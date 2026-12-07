@@ -272,7 +272,6 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
         verified: false,
         routine: {
           arrival: false,
-          porridge: false,
           play: false,
           rest: false,
           pickup: false,

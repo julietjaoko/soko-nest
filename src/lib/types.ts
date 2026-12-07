@@ -44,7 +44,6 @@ export interface Booking {
 
 export interface RoutineTicks {
   arrival: boolean;
-  porridge: boolean;
   play: boolean;
   rest: boolean;
   pickup: boolean;

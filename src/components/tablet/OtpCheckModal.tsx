@@ -106,9 +106,9 @@ export function OtpCheckModal({
         setAlertMessage(null);
         setSuccessNote(
           result.earlyMedicalPickup
-            ? `${child.name} released immediately (early_medical_pickup logged; KES 40 partner subsidy not claimed).`
+            ? `${child.name} released immediately (early_medical_pickup logged).`
             : result.verified
-            ? `${child.name} picked up safely. Verified Child-Day synced to Sponsor Ledger (+KES 40 subsidy unlocked).`
+            ? `${child.name} picked up safely. Verified Child-Day recorded.`
             : `${child.name} checked out. ${result.reason ?? ""}`
         );
         setTimeout(() => {
@@ -172,9 +172,9 @@ export function OtpCheckModal({
     setAlertMessage(null);
     setSuccessNote(
       result.earlyMedicalPickup
-        ? `${child.name} released immediately (early_medical_pickup logged; KES 40 partner subsidy not claimed).`
+        ? `${child.name} released immediately (early_medical_pickup logged).`
         : result.verified
-        ? `${child.name} picked up safely. Verified Child-Day synced to Sponsor Ledger (+KES 40 subsidy unlocked).`
+        ? `${child.name} picked up safely. Verified Child-Day recorded.`
         : `${child.name} checked out. ${result.reason ?? ""}`
     );
     setTimeout(() => {
@@ -202,7 +202,7 @@ export function OtpCheckModal({
       result.earlyMedicalPickup
         ? "Dead-Phone Override & Early Medical Pickup logged. Child released immediately."
         : result.verified
-        ? "Dead-Phone Override verified & audit-logged. Child-Day verified on Sponsor Ledger."
+        ? "Dead-Phone Override verified & audit-logged. Child-Day verified."
         : `Dead-Phone Override logged. ${result.reason ?? ""}`
     );
     setTimeout(() => {
@@ -326,7 +326,7 @@ export function OtpCheckModal({
               <span className="font-semibold text-[#1E293B]">Early Medical Pickup</span>
               <p className="mt-0.5 text-[11px] text-[#64748B]">
                 Releases child immediately with <span className="font-mono-num">early_medical_pickup</span>{" "}
-                tag. The 4-hour rule governs only unlocking the KES 40 partner subsidy.
+                tag for medical emergencies.
               </p>
             </div>
           </label>
@@ -404,8 +404,8 @@ export function OtpCheckModal({
                 OTP is kept strictly secret from caregivers — mother reads it from her SMS inbox
                 (<span className="font-mono-num">*384*35481#</span>).{" "}
                 {demoFastForward4h
-                  ? "(Demo +4h active: unlocks KES 40 subsidy)"
-                  : "(Strict 4h rule active)"}
+                  ? "(Demo +4h active)"
+                  : "(Strict 4h attendance rule active)"}
               </p>
             </div>
           ) : (

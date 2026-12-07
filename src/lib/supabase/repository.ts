@@ -372,7 +372,6 @@ export async function createUssdBookingInSupabase(
     verified: false,
     routine: {
       arrival: false,
-      porridge: false,
       play: false,
       rest: false,
       pickup: false,

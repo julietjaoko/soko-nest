@@ -1,5 +1,5 @@
 const CACHE_NAME = "soko-nest-v1";
-const PRECACHE_URLS = ["/", "/tablet", "/sponsor", "/manifest.json", "/icon.svg"];
+const PRECACHE_URLS = ["/", "/tablet", "/manifest.json", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
