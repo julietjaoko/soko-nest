@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -59,6 +59,74 @@ export function OtpCheckModal({
   const [earlyMedicalPickup, setEarlyMedicalPickup] = useState(false);
   const [alertMessage, setAlertMessage] = useState<string | null>(null);
   const [successNote, setSuccessNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open || !session || !child || !parent) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOtp("");
+        setIdLast4("");
+        setSecretWord("");
+        setAlertMessage(null);
+        setSuccessNote(null);
+        setEarlyMedicalPickup(false);
+        setTab("otp");
+        onClose();
+        return;
+      }
+
+      if (tab !== "otp") return;
+      const targetTag = (e.target as HTMLElement | null)?.tagName;
+      if (targetTag === "INPUT" || targetTag === "SELECT" || targetTag === "TEXTAREA") return;
+
+      if (/^\d$/.test(e.key)) {
+        e.preventDefault();
+        playTactileTone("tap");
+        setAlertMessage(null);
+        setOtp((prev) => (prev.length < 4 ? prev + e.key : prev));
+      } else if (e.key === "Backspace") {
+        e.preventDefault();
+        playTactileTone("tap");
+        setAlertMessage(null);
+        setOtp((prev) => prev.slice(0, -1));
+      } else if (e.key === "Enter" && otp.length === 4) {
+        e.preventDefault();
+        const result = onSubmitOtp(session.id, otp, { earlyMedicalPickup });
+        if (!result.ok) {
+          playTactileTone("alert");
+          setAlertMessage(
+            result.error ??
+              "SECURITY ALERT: Wrong Pickup OTP. Release blocked and alert SMS sent to mother."
+          );
+          setOtp("");
+          return;
+        }
+        playTactileTone("confirm");
+        setAlertMessage(null);
+        setSuccessNote(
+          result.earlyMedicalPickup
+            ? `${child.name} released immediately (early_medical_pickup logged; KES 40 partner subsidy not claimed).`
+            : result.verified
+            ? `${child.name} picked up safely. Verified Child-Day synced to Sponsor Ledger (+KES 40 subsidy unlocked).`
+            : `${child.name} checked out. ${result.reason ?? ""}`
+        );
+        setTimeout(() => {
+          setOtp("");
+          setIdLast4("");
+          setSecretWord("");
+          setAlertMessage(null);
+          setSuccessNote(null);
+          setEarlyMedicalPickup(false);
+          setTab("otp");
+          onClose();
+        }, 1200);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, tab, otp, session, child, parent, earlyMedicalPickup, onClose, onSubmitOtp]);
 
   if (!open || !session || !child || !parent) return null;
 

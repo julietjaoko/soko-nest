@@ -452,65 +452,68 @@ export function ActivityCardsPanel({
               </p>
             </div>
 
-            {/* Low-Cost Physical Materials Checklist */}
-            <div className="space-y-2.5">
-              <div className="flex items-center gap-2">
-                <CheckSquare className="h-4 w-4 text-[#0F5132]" />
-                <h4 className="text-xs font-semibold uppercase tracking-wide text-[#475569]">
-                  Low-Cost Materials Checklist (Physical Props)
-                </h4>
-              </div>
-              <div className="space-y-2">
-                {activeCard.materials.map((item, idx) => {
-                  const key = `${activeCard.id}-mat-${idx}`;
-                  const checked = Boolean(checkedMaterials[key]);
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => toggleMaterial(key)}
-                      className={`min-h-[48px] flex w-full items-center gap-3 rounded-lg border px-3.5 text-left text-sm transition-colors ${
-                        checked
-                          ? "border-[#0F5132] bg-[#F0F7F4] text-[#0F5132]"
-                          : "border-[#E2E8F0] bg-white text-[#1E293B] hover:border-[#CBD5E1]"
-                      }`}
-                    >
-                      <span
-                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
+            {/* Side-by-Side Materials & Circle-Time Steps for Landscape Tablet Readability */}
+            <div className="grid gap-5 border-t border-[#E2E8F0] pt-4 md:grid-cols-2">
+              {/* Low-Cost Physical Materials Checklist */}
+              <div className="space-y-2.5">
+                <div className="flex items-center gap-2">
+                  <CheckSquare className="h-4 w-4 text-[#0F5132]" />
+                  <h4 className="text-xs font-semibold uppercase tracking-wide text-[#475569]">
+                    Low-Cost Physical Props
+                  </h4>
+                </div>
+                <div className="space-y-2">
+                  {activeCard.materials.map((item, idx) => {
+                    const key = `${activeCard.id}-mat-${idx}`;
+                    const checked = Boolean(checkedMaterials[key]);
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => toggleMaterial(key)}
+                        className={`min-h-[48px] flex w-full items-center gap-3 rounded-lg border px-3 text-left text-xs transition-colors ${
                           checked
-                            ? "border-[#0F5132] bg-[#0F5132] text-white"
-                            : "border-[#CBD5E1] bg-white"
+                            ? "border-[#0F5132] bg-[#F0F7F4] text-[#0F5132]"
+                            : "border-[#E2E8F0] bg-white text-[#1E293B] hover:border-[#CBD5E1]"
                         }`}
                       >
-                        {checked && <Check className="h-3.5 w-3.5" />}
-                      </span>
-                      <span className={checked ? "line-through opacity-80" : "font-medium"}>
-                        {item}
-                      </span>
-                    </button>
-                  );
-                })}
+                        <span
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
+                            checked
+                              ? "border-[#0F5132] bg-[#0F5132] text-white"
+                              : "border-[#CBD5E1] bg-white"
+                          }`}
+                        >
+                          {checked && <Check className="h-3.5 w-3.5" />}
+                        </span>
+                        <span className={checked ? "line-through opacity-80" : "font-medium"}>
+                          {item}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
 
-            {/* Step-by-Step Guide & Mastery Cue */}
-            <div className="space-y-2.5 border-t border-[#E2E8F0] pt-4">
-              <h4 className="text-xs font-semibold uppercase tracking-wide text-[#475569]">
-                Quick Circle-Time Steps
-              </h4>
-              <ol className="space-y-2 text-sm text-[#475569]">
-                {activeCard.steps.map((step, idx) => (
-                  <li key={idx} className="flex items-start gap-2.5">
-                    <span className="font-mono-num mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[#FAF9F6] border border-[#E2E8F0] text-xs font-semibold text-[#1E293B]">
-                      {idx + 1}
-                    </span>
-                    <span className="leading-relaxed">{step}</span>
-                  </li>
-                ))}
-              </ol>
+              {/* Step-by-Step Guide & Mastery Cue */}
+              <div className="space-y-2.5">
+                <h4 className="text-xs font-semibold uppercase tracking-wide text-[#475569]">
+                  Quick Circle-Time Steps
+                </h4>
+                <ol className="space-y-2 text-xs text-[#475569]">
+                  {activeCard.steps.map((step, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <span className="font-mono-num mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[#FAF9F6] border border-[#E2E8F0] text-[11px] font-semibold text-[#1E293B]">
+                        {idx + 1}
+                      </span>
+                      <span className="leading-relaxed">{step}</span>
+                    </li>
+                  ))}
+                </ol>
 
-              <div className="mt-3 rounded-lg border border-[#BBF7D0] bg-[#F0F7F4] px-3.5 py-2.5 text-xs text-[#0F5132]">
-                <strong>What &ldquo;Mastered&rdquo; Looks Like:</strong> {activeCard.masteryCue}
+                <div className="mt-2.5 rounded-lg border border-[#BBF7D0] bg-[#F0F7F4] px-3 py-2 text-xs text-[#0F5132]">
+                  <strong>Mastery Cue:</strong> {activeCard.masteryCue}
+                </div>
               </div>
             </div>
           </article>

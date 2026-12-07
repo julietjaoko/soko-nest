@@ -5,7 +5,7 @@ import {
   BookOpenCheck,
   ClipboardList,
   Clock,
-  FastForward,
+  RefreshCw,
   ShieldAlert,
   ShieldCheck,
   Users,
@@ -25,12 +25,13 @@ export default function TabletPage() {
     toggleRoutineTick,
     logMilestone,
     approveLevelUp,
-    setDemoFastForward4h,
+    syncNow,
   } = useSokoNest();
 
   const [activeTab, setActiveTab] = useState<"roster" | "activities" | "security">("roster");
   const [selectedActivityLevel, setSelectedActivityLevel] = useState<ChildLevel>("Sprout");
   const [pickupSessionId, setPickupSessionId] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
 
   const nest = state.nests[0];
   const today = new Date().toISOString().slice(0, 10);
@@ -69,80 +70,63 @@ export default function TabletPage() {
     ? state.parents.find((p) => p.id === modalChild.parent_id) ?? null
     : null;
 
-  const handleToggleActivityLevel = (level: ChildLevel) => {
-    setSelectedActivityLevel(level);
+  const handleManualSync = async () => {
+    setSyncing(true);
+    await syncNow();
+    setTimeout(() => setSyncing(false), 350);
   };
 
   return (
-    <div className="space-y-6">
-      {/* Landscape Caregiver Hub Top Header */}
-      <section className="rounded-xl border border-[#E2E8F0] bg-white p-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[#64748B]">
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-[#BBF7D0] bg-[#F0F7F4] px-2.5 py-0.5 font-semibold text-[#0F5132]">
-                <Users className="h-3.5 w-3.5" />
-                {nest.name}
-              </span>
-              <span>{nest.location}</span>
-              <span>•</span>
-              <span className="font-mono-num">Parent USSD: *384*35481#</span>
-              <span>•</span>
-              <span>100% Screen-Free for Children</span>
-            </div>
-            <h1 className="text-xl font-semibold tracking-tight text-[#1E293B]">
-              Caregiver Hub Tablet — Gate Security, Roster &amp; Activity Cards
+    <div className="space-y-5">
+      {/* Compact, Tamper-Proof Caregiver Hub Bar */}
+      <section className="rounded-xl border border-[#E2E8F0] bg-white px-5 py-4 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-[#BBF7D0] bg-[#F0F7F4] px-2.5 py-1 text-xs font-semibold text-[#0F5132]">
+              <Users className="h-3.5 w-3.5" />
+              {nest.name}
+            </span>
+            <h1 className="text-lg font-semibold tracking-tight text-[#1E293B]">
+              Caregiver Hub Tablet
             </h1>
+            <span className="hidden md:inline text-xs text-[#64748B]">
+              • 100% Screen-Free for Children
+            </span>
           </div>
 
-          {/* Live Capacity + Persistent Demo +4h Anti-Collusion Toggle */}
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="rounded-lg border border-[#E2E8F0] bg-[#FAF9F6] px-3.5 py-2">
-              <p className="text-[11px] font-medium text-[#64748B]">Present / Capacity</p>
-              <p className="font-mono-num text-sm font-bold text-[#1E293B]">
-                {checkedInCount} / {nest.capacity}{" "}
-                {bookedWaitingCount > 0 && (
-                  <span className="text-xs font-medium text-[#0F5132]">
-                    (+{bookedWaitingCount} paid)
-                  </span>
-                )}
-              </p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-[#FAF9F6] px-3 py-1.5 text-xs">
+              <span className="text-[#64748B]">Present</span>
+              <span className="font-mono-num font-bold text-[#1E293B]">
+                {checkedInCount}/{nest.capacity}
+              </span>
+              {bookedWaitingCount > 0 && (
+                <span className="font-mono-num font-semibold text-[#0F5132]">
+                  (+{bookedWaitingCount} paid)
+                </span>
+              )}
             </div>
 
-            <div className="rounded-lg border border-[#E2E8F0] bg-[#FAF9F6] px-3.5 py-2">
-              <p className="text-[11px] font-medium text-[#64748B]">Verified Today</p>
-              <p className="font-mono-num text-sm font-bold text-[#0F5132]">
-                {verifiedTodayCount} child-day{verifiedTodayCount === 1 ? "" : "s"}
-              </p>
+            <div className="flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-[#FAF9F6] px-3 py-1.5 text-xs">
+              <span className="text-[#64748B]">Verified</span>
+              <span className="font-mono-num font-bold text-[#0F5132]">
+                {verifiedTodayCount}
+              </span>
             </div>
 
             <button
               type="button"
-              onClick={() => setDemoFastForward4h(!state.demo_fast_forward_4h)}
-              className={`min-h-[48px] flex items-center gap-2 rounded-lg border px-3.5 text-left transition-colors ${
-                state.demo_fast_forward_4h
-                  ? "border-[#0F5132] bg-[#F0F7F4] text-[#0F5132]"
-                  : "border-[#E2E8F0] bg-[#FAF9F6] text-[#475569]"
-              }`}
-              title="Toggle fast-forward 4-hour anti-collusion check for live evaluation demos"
+              onClick={() => void handleManualSync()}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 text-xs font-semibold text-[#475569] hover:border-[#0F5132] hover:text-[#0F5132]"
             >
-              <FastForward className="h-4 w-4 shrink-0" />
-              <div className="leading-tight">
-                <p className="text-[11px] font-semibold">
-                  Demo +4h Clock: {state.demo_fast_forward_4h ? "ON" : "OFF"}
-                </p>
-                <p className="text-[10px] opacity-80">
-                  {state.demo_fast_forward_4h
-                    ? "Pickup verifies >=4h rule live"
-                    : "Enforces real 4h clock"}
-                </p>
-              </div>
+              <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
+              <span>Sync</span>
             </button>
           </div>
         </div>
 
         {/* Large Touch Navigation Tabs (>=48px height) */}
-        <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-[#E2E8F0] pt-4">
+        <div className="flex flex-wrap items-center gap-2 border-t border-[#E2E8F0] pt-3.5">
           <button
             type="button"
             onClick={() => setActiveTab("roster")}
@@ -179,7 +163,7 @@ export default function TabletPage() {
             }`}
           >
             <ShieldAlert className="h-4 w-4" />
-            <span>Security &amp; Override Audit Log</span>
+            <span>Security Audit Log</span>
             {allSecurityEntries.length > 0 && (
               <span className="font-mono-num rounded bg-[#B91C1C] px-1.5 py-0.5 text-[11px] text-white">
                 {allSecurityEntries.length}
@@ -206,7 +190,7 @@ export default function TabletPage() {
       {activeTab === "activities" && (
         <ActivityCardsPanel
           selectedLevel={selectedActivityLevel}
-          onSelectLevel={handleToggleActivityLevel}
+          onSelectLevel={setSelectedActivityLevel}
           childrenList={state.children}
           sessions={state.sessions}
           reports={state.reports}

@@ -1,18 +1,35 @@
 "use client";
 
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, RotateCcw, Tablet, Wifi, WifiOff } from "lucide-react";
+import { Building2, FastForward, RotateCcw, Tablet, Wifi, WifiOff } from "lucide-react";
 import { useSokoNest } from "@/lib/store/SokoNestContext";
 
 const NAV_ROUTES = [
-  { href: "/tablet", label: "Hub Tablet", sub: "Caregiver Gate", icon: Tablet },
-  { href: "/sponsor", label: "Sponsor", sub: "Impact Ledger", icon: Building2 },
+  { href: "/tablet", label: "Hub Tablet", icon: Tablet },
+  { href: "/sponsor", label: "Sponsor", icon: Building2 },
 ] as const;
 
 export function DemoSwitcherBar() {
   const pathname = usePathname();
-  const { isOnline, syncMode, resetDemoData } = useSokoNest();
+  const { state, isOnline, syncMode, setDemoFastForward4h, resetDemoData } = useSokoNest();
+  const [confirmingReset, setConfirmingReset] = useState(false);
+
+  useEffect(() => {
+    if (!confirmingReset) return;
+    const timer = setTimeout(() => setConfirmingReset(false), 3500);
+    return () => clearTimeout(timer);
+  }, [confirmingReset]);
+
+  const handleResetClick = () => {
+    if (!confirmingReset) {
+      setConfirmingReset(true);
+      return;
+    }
+    resetDemoData();
+    setConfirmingReset(false);
+  };
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-white">
@@ -36,14 +53,14 @@ export function DemoSwitcherBar() {
             <span className="text-sm font-semibold tracking-tight text-[#1E293B]">
               Soko Nest
             </span>
-            <span className="hidden sm:inline-block ml-2 text-[11px] font-medium text-[#64748B]">
-              Wakulima Market Pilot
+            <span className="hidden md:inline-block ml-2 text-[11px] font-medium text-[#64748B]">
+              USSD *384*35481#
             </span>
           </div>
         </Link>
 
         <nav
-          aria-label="Demo role switcher"
+          aria-label="Workspace switcher"
           className="flex items-center rounded-lg border border-[#E2E8F0] bg-[#FAF9F6] p-0.5"
         >
           {NAV_ROUTES.map(({ href, label, icon: Icon }) => {
@@ -52,7 +69,7 @@ export function DemoSwitcherBar() {
               <Link
                 key={href}
                 href={href}
-                className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 ${
+                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                   active
                     ? "bg-[#0F5132] text-white"
                     : "text-[#475569] hover:text-[#1E293B]"
@@ -65,9 +82,10 @@ export function DemoSwitcherBar() {
           })}
         </nav>
 
+        {/* Discreet Eval / Sync Utility Controls (kept outside the caregiver hub canvas) */}
         <div className="flex items-center gap-2 shrink-0">
           <span
-            className={`hidden md:inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium ${
+            className={`hidden lg:inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium ${
               isOnline
                 ? "border-[#D1FAE5] bg-[#F0F7F4] text-[#0F5132]"
                 : "border-[#FED7AA] bg-[#FDF4F0] text-[#C25934]"
@@ -76,24 +94,46 @@ export function DemoSwitcherBar() {
             {isOnline ? (
               <>
                 <Wifi className="h-3 w-3" />
-                <span>{syncMode === "supabase-ready" ? "Supabase Live" : "Live Tab Sync"}</span>
+                <span>{syncMode === "supabase-ready" ? "Supabase Live" : "Local Sync"}</span>
               </>
             ) : (
               <>
                 <WifiOff className="h-3 w-3" />
-                <span>Offline Ready</span>
+                <span>Offline</span>
               </>
             )}
           </span>
 
           <button
             type="button"
-            onClick={resetDemoData}
-            title="Reset prototype state for a fresh 90-second demo"
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-medium text-[#475569] transition-colors hover:border-[#CBD5E1] hover:text-[#1E293B]"
+            onClick={() => setDemoFastForward4h(!state.demo_fast_forward_4h)}
+            title="Evaluation toggle: simulates >=4h stay at pickup so sponsor subsidy verifies immediately"
+            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
+              state.demo_fast_forward_4h
+                ? "border-[#BBF7D0] bg-[#F0F7F4] text-[#0F5132]"
+                : "border-[#E2E8F0] bg-[#FAF9F6] text-[#64748B]"
+            }`}
           >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Reset Demo</span>
+            <FastForward className="h-3 w-3" />
+            <span className="hidden sm:inline">
+              Demo +4h: {state.demo_fast_forward_4h ? "ON" : "OFF"}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleResetClick}
+            title="Reset demo data (click twice to confirm)"
+            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
+              confirmingReset
+                ? "border-[#B91C1C] bg-[#FEF2F2] text-[#B91C1C]"
+                : "border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1] hover:text-[#1E293B]"
+            }`}
+          >
+            <RotateCcw className="h-3 w-3" />
+            <span className="hidden sm:inline">
+              {confirmingReset ? "Confirm Reset?" : "Reset"}
+            </span>
           </button>
         </div>
       </div>

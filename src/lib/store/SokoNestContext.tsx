@@ -102,6 +102,7 @@ interface SokoNestContextValue {
   approveLevelUp: (childId: string) => void;
   sponsorNest: (nestId: string, sponsorName: string, amountKes: number) => void;
   setDemoFastForward4h: (enabled: boolean) => void;
+  syncNow: () => Promise<void>;
   resetDemoData: () => void;
 }
 
@@ -116,10 +117,10 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
   const supabaseActiveRef = useRef(false);
   const lastLocalWriteRef = useRef(0);
 
-  const syncFromServer = useCallback(async () => {
+  const syncFromServer = useCallback(async (force = false) => {
     if (typeof window === "undefined") return;
-    // Avoid overwriting a fresh optimistic local edit still in flight
-    if (Date.now() - lastLocalWriteRef.current < 2200) return;
+    // Avoid overwriting a fresh optimistic local edit still in flight unless manually forced
+    if (!force && Date.now() - lastLocalWriteRef.current < 2200) return;
 
     try {
       const res = await fetch("/api/state", { cache: "no-store" });
@@ -138,6 +139,10 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
       // Offline — keep local cached state seamlessly
     }
   }, []);
+
+  const syncNow = useCallback(async () => {
+    await syncFromServer(true);
+  }, [syncFromServer]);
 
   useEffect(() => {
     const loaded = loadPersistedState();
@@ -753,6 +758,7 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
       approveLevelUp,
       sponsorNest,
       setDemoFastForward4h,
+      syncNow,
       resetDemoData,
     }),
     [
@@ -769,6 +775,7 @@ export function SokoNestProvider({ children }: { children: React.ReactNode }) {
       approveLevelUp,
       sponsorNest,
       setDemoFastForward4h,
+      syncNow,
       resetDemoData,
     ]
   );

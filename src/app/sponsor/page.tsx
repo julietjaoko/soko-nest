@@ -43,7 +43,7 @@ export default function SponsorPage() {
       }
 
       if (payment?.status === "simulated_paid") {
-        const gross = PARENT_DAILY_FEE_KES + (isVerified ? PARTNER_SUBSIDY_PER_DAY_KES : 0);
+        const gross = (payment.amount_kes || PARENT_DAILY_FEE_KES) + (isVerified ? PARTNER_SUBSIDY_PER_DAY_KES : 0);
         todayPlatformFeeKes += Math.round(gross * PLATFORM_FEE_RATE);
       }
     }
@@ -80,33 +80,27 @@ export default function SponsorPage() {
   ]);
 
   return (
-    <div className="space-y-6">
-      {/* Executive Header Strip */}
-      <section className="rounded-xl border border-[#E2E8F0] bg-white p-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[#64748B]">
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-[#BBF7D0] bg-[#F0F7F4] px-2.5 py-0.5 font-semibold text-[#0F5132]">
-                <Building2 className="h-3.5 w-3.5" />
-                County &amp; Institutional Outcome Portal
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="h-3.5 w-3.5" />
-                {nest.name} ({nest.location})
-              </span>
-            </div>
-            <h1 className="text-xl font-semibold tracking-tight text-[#1E293B]">
-              Verified-Impact Ledger &amp; Unit Economics
+    <div className="space-y-5">
+      {/* Compact Executive Header Strip */}
+      <section className="rounded-xl border border-[#E2E8F0] bg-white px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-[#BBF7D0] bg-[#F0F7F4] px-2.5 py-1 text-xs font-semibold text-[#0F5132]">
+              <Building2 className="h-3.5 w-3.5" />
+              County &amp; Sponsor Ledger
+            </span>
+            <h1 className="text-lg font-semibold tracking-tight text-[#1E293B]">
+              Verified-Impact &amp; Unit Economics
             </h1>
-            <p className="text-sm text-[#475569]">
-              Real-time municipal and nutrition-partner audit view. Counters tick up live as
-              verified OTP check-outs close on <span className="font-mono-num">/tablet</span>.
-            </p>
+            <span className="hidden md:inline-flex items-center gap-1 text-xs text-[#64748B]">
+              <MapPin className="h-3.5 w-3.5" />
+              {nest.name}
+            </span>
           </div>
 
-          <div className="inline-flex items-center gap-2 rounded-lg border border-[#BBF7D0] bg-[#F0F7F4] px-3.5 py-2 text-xs font-semibold text-[#0F5132]">
+          <div className="inline-flex items-center gap-2 rounded-lg border border-[#BBF7D0] bg-[#F0F7F4] px-3 py-1.5 text-xs font-semibold text-[#0F5132]">
             <ShieldCheck className="h-4 w-4" />
-            <span>Zero-Leakage Outcome Funding Active</span>
+            <span>Zero-Leakage Outcome Funding</span>
           </div>
         </div>
       </section>

@@ -67,11 +67,28 @@ export function BusinessCalculator() {
           <p className="text-[11px] font-medium text-[#64748B]">
             Institutional Funding Gap / Day
           </p>
-          <p className="font-mono-num mt-1 text-xl font-bold text-[#C25934]">
+          <p
+            className={`font-mono-num mt-1 text-xl font-bold ${
+              inputs.partnerSubsidyKes >= Math.max(0, output.fundingGapPerChildDayKes)
+                ? "text-[#0F5132]"
+                : "text-[#C25934]"
+            }`}
+          >
             {formatKes(Math.max(0, output.fundingGapPerChildDayKes), 2)}
           </p>
-          <p className="mt-1 text-[11px] text-[#64748B]">
-            Unit cost minus mother&apos;s {formatKes(inputs.motherDailyFeeKes)} fee
+          <p className="mt-1 text-[11px] text-[#475569]">
+            {inputs.partnerSubsidyKes >= Math.max(0, output.fundingGapPerChildDayKes) ? (
+              <span className="font-medium text-[#0F5132]">
+                Covered by {formatKes(inputs.partnerSubsidyKes)} subsidy (+
+                {formatKes(
+                  inputs.partnerSubsidyKes - Math.max(0, output.fundingGapPerChildDayKes),
+                  2
+                )}
+                /day buffer)
+              </span>
+            ) : (
+              <span>Unit cost minus mother&apos;s {formatKes(inputs.motherDailyFeeKes)} fee</span>
+            )}
           </p>
         </div>
 
