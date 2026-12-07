@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { buildSwahiliProgressSms } from "../audio";
+import { buildSwahiliProgressSms } from "../messages";
 import { createInitialSeedState } from "../seed";
 import {
   Booking,
