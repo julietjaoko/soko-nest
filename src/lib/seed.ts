@@ -38,7 +38,7 @@ export function createInitialSeedState(): SokoNestState {
   });
 
   return {
-    version: 1,
+    version: 3,
     updated_at: new Date().toISOString(),
     demo_fast_forward_4h: true,
     historical_verified_child_days: 18,
@@ -61,10 +61,6 @@ export function createInitialSeedState(): SokoNestState {
         secret_word: "NYANYA",
         national_id_last4: "4821",
         occupation: "Tomato Trader, Stall B-14",
-        consent_granted: true,
-        consent_timestamp: hoursAgoIso(72),
-        sauti_ya_mama_url: null,
-        sauti_ya_mama_label: "Default Kiswahili Lullaby (Sample)",
       },
       {
         id: "parent-grace",
@@ -73,10 +69,6 @@ export function createInitialSeedState(): SokoNestState {
         secret_word: "EMBE",
         national_id_last4: "7310",
         occupation: "Fruit Vendor, Gate 2",
-        consent_granted: true,
-        consent_timestamp: hoursAgoIso(120),
-        sauti_ya_mama_url: null,
-        sauti_ya_mama_label: "Default Kiswahili Lullaby (Sample)",
       },
       {
         id: "parent-faith",
@@ -85,10 +77,6 @@ export function createInitialSeedState(): SokoNestState {
         secret_word: "CHAI",
         national_id_last4: "2905",
         occupation: "Cereals Trader, Row 4",
-        consent_granted: true,
-        consent_timestamp: hoursAgoIso(96),
-        sauti_ya_mama_url: null,
-        sauti_ya_mama_label: "Default Kiswahili Lullaby (Sample)",
       },
       {
         id: "parent-esther",
@@ -97,10 +85,6 @@ export function createInitialSeedState(): SokoNestState {
         secret_word: "SUKARI",
         national_id_last4: "6142",
         occupation: "Greens Vendor, Stall A-07",
-        consent_granted: true,
-        consent_timestamp: hoursAgoIso(144),
-        sauti_ya_mama_url: null,
-        sauti_ya_mama_label: "Default Kiswahili Lullaby (Sample)",
       },
     ],
     children: [
@@ -110,7 +94,7 @@ export function createInitialSeedState(): SokoNestState {
         age: 4,
         level: "Sprout",
         parent_id: "parent-mercy",
-        consecutive_mastered_count: 2, // Next Mastered tap hits 3 -> triggers level-up prompt
+        consecutive_mastered_count: 2, // Next Mastered tap hits 3 -> triggers level-up suggestion
       },
       {
         id: "child-baraka",
@@ -137,6 +121,35 @@ export function createInitialSeedState(): SokoNestState {
         consecutive_mastered_count: 3,
       },
     ],
+    bookings: [
+      {
+        id: "bk-baraka-01",
+        child_id: "child-baraka",
+        parent_id: "parent-grace",
+        date: today,
+        fee_kes: 100,
+        payment_status: "paid",
+        pickup_otp: "3194",
+      },
+      {
+        id: "bk-zuri-01",
+        child_id: "child-zuri",
+        parent_id: "parent-faith",
+        date: today,
+        fee_kes: 100,
+        payment_status: "paid",
+        pickup_otp: "7042",
+      },
+      {
+        id: "bk-juma-01",
+        child_id: "child-juma",
+        parent_id: "parent-esther",
+        date: today,
+        fee_kes: 100,
+        payment_status: "paid",
+        pickup_otp: "5816",
+      },
+    ],
     sessions: [
       {
         id: "sess-baraka-today",
@@ -153,7 +166,7 @@ export function createInitialSeedState(): SokoNestState {
         routine: {
           arrival: true,
           porridge: true,
-          games: true,
+          play: true,
           rest: false,
           pickup: false,
         },
@@ -174,7 +187,7 @@ export function createInitialSeedState(): SokoNestState {
         routine: {
           arrival: true,
           porridge: true,
-          games: true,
+          play: true,
           rest: true,
           pickup: false,
         },
@@ -195,7 +208,7 @@ export function createInitialSeedState(): SokoNestState {
         routine: {
           arrival: true,
           porridge: true,
-          games: true,
+          play: true,
           rest: true,
           pickup: true,
         },
@@ -275,17 +288,16 @@ export function createInitialSeedState(): SokoNestState {
         timestamp: hoursAgoIso(6.7),
       },
     ],
-    chat_messages: [
+    sms_inbox: [
       {
-        id: "msg-welcome-mercy",
+        id: "sms-welcome-mercy",
         parent_id: "parent-mercy",
-        sender: "system",
-        channel: "SMS",
-        text: "Karibu Soko Nest Wakulima. Dial *384*254# or tap Book Slot below to reserve today's spot for Amina (KES 100 via M-Pesa).",
+        sender_label: "SOKO NEST",
+        kind: "INFO",
+        text: "Karibu Soko Nest Wakulima. Dial *384*254# on your phone to book Amina's slot (KES 100 via M-Pesa). Your secret Pickup OTP will arrive here by SMS.",
         timestamp: hoursAgoIso(2),
       },
     ],
-    caregiver_applications: [],
     sponsor_pledges: [
       {
         id: "pledge-seed-01",

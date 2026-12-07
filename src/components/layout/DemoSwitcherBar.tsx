@@ -6,7 +6,7 @@ import { Building2, RotateCcw, Smartphone, Tablet, Wifi, WifiOff } from "lucide-
 import { useSokoNest } from "@/lib/store/SokoNestContext";
 
 const NAV_ROUTES = [
-  { href: "/parent", label: "Parent", sub: "USSD & Chat", icon: Smartphone },
+  { href: "/parent", label: "Parent", sub: "USSD & SMS", icon: Smartphone },
   { href: "/tablet", label: "Hub Tablet", sub: "Caregiver", icon: Tablet },
   { href: "/sponsor", label: "Sponsor", sub: "Impact Ledger", icon: Building2 },
 ] as const;

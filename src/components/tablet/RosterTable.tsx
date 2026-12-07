@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React from "react";
 import {
   BookOpenCheck,
   CheckCircle2,
@@ -11,10 +11,10 @@ import {
   LogOut,
   Moon,
   ShieldCheck,
-  Volume2,
 } from "lucide-react";
-import { playKiswahiliVoice, playTactileTone, SpeechHandle } from "@/lib/audio";
+import { playTactileTone } from "@/lib/audio";
 import {
+  Booking,
   Child,
   MasteryStatus,
   Parent,
@@ -29,10 +29,12 @@ import { LearnedTodayBar } from "./LearnedTodayBar";
 interface RosterTableProps {
   childrenList: Child[];
   parents: Parent[];
+  bookings: Booking[];
   sessions: Session[];
   payments: Payment[];
   reports: Report[];
-  onOpenCheckModal: (mode: "check_in" | "check_out", session: Session) => void;
+  onOneTapCheckIn: (sessionId: string) => void;
+  onOpenPickupModal: (session: Session) => void;
   onToggleRoutine: (sessionId: string, key: keyof RoutineTicks) => void;
   onLogMilestone: (
     childId: string,
@@ -51,7 +53,7 @@ const ROUTINE_STEPS: {
 }[] = [
   { key: "arrival", label: "Arrival", icon: LogIn },
   { key: "porridge", label: "Porridge", icon: CupSoda },
-  { key: "games", label: "Play", icon: BookOpenCheck },
+  { key: "play", label: "Play", icon: BookOpenCheck },
   { key: "rest", label: "Rest", icon: Moon },
   { key: "pickup", label: "Pickup", icon: LogOut },
 ];
@@ -77,42 +79,25 @@ function formatTime(iso: string | null): string {
 export function RosterTable({
   childrenList,
   parents,
+  bookings,
   sessions,
   payments,
   reports,
-  onOpenCheckModal,
+  onOneTapCheckIn,
+  onOpenPickupModal,
   onToggleRoutine,
   onLogMilestone,
   onApproveLevelUp,
   onOpenActivityForLevel,
 }: RosterTableProps) {
   const today = new Date().toISOString().slice(0, 10);
-  const [playingRestChildId, setPlayingRestChildId] = useState<string | null>(null);
-  const restAudioRef = useRef<SpeechHandle | null>(null);
 
-  const handlePlaySautiYaMama = (child: Child, parent: Parent) => {
-    if (playingRestChildId === child.id) {
-      restAudioRef.current?.stop();
-      setPlayingRestChildId(null);
-      return;
-    }
-    restAudioRef.current?.stop();
-    const soothingLine = `Lala salama ${child.name}, mtoto wangu mpendwa. Mama yuko sokoni karibu nawe, tutaonana jioni.`;
-    restAudioRef.current = playKiswahiliVoice(soothingLine, {
-      audioUrl: parent.sauti_ya_mama_url,
-      rate: 0.85,
-      onStart: () => setPlayingRestChildId(child.id),
-      onEnd: () => setPlayingRestChildId(null),
-    });
-  };
-
-  // Sort so newly booked / active check-ins appear first (Amina jumps to top right after Mercy books!)
   const sortedRows = [...childrenList].sort((a, b) => {
     const sa = sessions.find((s) => s.child_id === a.id && s.date === today);
     const sb = sessions.find((s) => s.child_id === b.id && s.date === today);
     const score = (s?: Session) => {
       if (!s) return 0;
-      if (!s.check_in_time) return 4; // Newly booked awaiting check-in
+      if (!s.check_in_time) return 4; // Paid booking awaiting 1-tap drop-off check-in
       if (!s.check_out_time) return 3; // Currently checked in
       return 2; // Checked out / verified
     };
@@ -124,12 +109,17 @@ export function RosterTable({
       {sortedRows.map((child) => {
         const parent = parents.find((p) => p.id === child.parent_id);
         const session = sessions.find((s) => s.child_id === child.id && s.date === today);
+        const booking = session
+          ? bookings.find((b) => b.id === session.booking_id)
+          : bookings.find((b) => b.child_id === child.id && b.date === today);
         const payment = session
           ? payments.find((p) => p.booking_id === session.booking_id)
           : undefined;
         const latestReport = reports.find((r) => r.child_id === child.id);
 
-        const isBookedOnly = Boolean(session && !session.check_in_time);
+        const isPaid =
+          booking?.payment_status === "paid" || payment?.status === "simulated_paid";
+        const isPaidAwaitingDropOff = Boolean(session && isPaid && !session.check_in_time);
         const isCheckedIn = Boolean(session && session.check_in_time && !session.check_out_time);
         const isCompleted = Boolean(session && session.check_out_time);
 
@@ -137,7 +127,7 @@ export function RosterTable({
           <article
             key={child.id}
             className={`rounded-xl border bg-white p-5 transition-colors ${
-              isBookedOnly
+              isPaidAwaitingDropOff
                 ? "border-[#0F5132]"
                 : isCheckedIn
                 ? "border-[#CBD5E1]"
@@ -160,9 +150,9 @@ export function RosterTable({
                     >
                       {child.level} • {child.age}y
                     </span>
-                    {payment && (
+                    {isPaid && (
                       <span className="font-mono-num rounded-md border border-[#BBF7D0] bg-[#F0F7F4] px-2 py-0.5 text-[11px] font-medium text-[#0F5132]">
-                        KES {payment.amount_kes} Paid
+                        KES {booking?.fee_kes ?? payment?.amount_kes ?? 100} Paid
                       </span>
                     )}
                   </div>
@@ -193,17 +183,22 @@ export function RosterTable({
                   </div>
                 )}
 
-                {isBookedOnly && session && (
+                {/* Drop-off: 1-Tap Check In (NEVER asks for or exposes Pickup OTP) */}
+                {isPaidAwaitingDropOff && session && (
                   <button
                     type="button"
-                    onClick={() => onOpenCheckModal("check_in", session)}
+                    onClick={() => {
+                      playTactileTone("confirm");
+                      onOneTapCheckIn(session.id);
+                    }}
                     className="inline-flex min-h-[48px] items-center gap-2 rounded-lg bg-[#0F5132] px-5 text-sm font-semibold text-white hover:bg-[#0B3D26]"
                   >
-                    <KeyRound className="h-4 w-4" />
-                    <span>Enter OTP to Check In</span>
+                    <LogIn className="h-4 w-4" />
+                    <span>1-Tap Check In</span>
                   </button>
                 )}
 
+                {/* Active Child: Open Activity Cards or Pickup OTP Check-Out */}
                 {isCheckedIn && session && (
                   <>
                     <button
@@ -216,11 +211,11 @@ export function RosterTable({
                     </button>
                     <button
                       type="button"
-                      onClick={() => onOpenCheckModal("check_out", session)}
+                      onClick={() => onOpenPickupModal(session)}
                       className="inline-flex min-h-[48px] items-center gap-2 rounded-lg bg-[#C25934] px-5 text-sm font-semibold text-white hover:bg-[#A84928]"
                     >
                       <KeyRound className="h-4 w-4" />
-                      <span>OTP Check-Out</span>
+                      <span>Pickup OTP Check-Out</span>
                     </button>
                   </>
                 )}
@@ -258,52 +253,32 @@ export function RosterTable({
             {/* Active Child Routine Tick-Offs + 1-Tap Learned Today */}
             {session && (isCheckedIn || isCompleted) && (
               <div className="mt-4 space-y-3 border-t border-[#E2E8F0] pt-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-5">
-                    {ROUTINE_STEPS.map(({ key, label, icon: Icon }) => {
-                      const ticked = session.routine[key];
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          onClick={() => {
-                            playTactileTone("tap");
-                            onToggleRoutine(session.id, key);
-                          }}
-                          className={`min-h-[48px] flex items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ${
-                            ticked
-                              ? "border-[#0F5132] bg-[#F0F7F4] text-[#0F5132]"
-                              : "border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1]"
-                          }`}
-                        >
-                          {ticked ? (
-                            <CheckCircle2 className="h-4 w-4 shrink-0" />
-                          ) : (
-                            <Icon className="h-4 w-4 shrink-0 text-[#94A3B8]" />
-                          )}
-                          <span>{label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {parent && (
-                    <button
-                      type="button"
-                      onClick={() => handlePlaySautiYaMama(child, parent)}
-                      title="Play mother's Sauti ya Mama rest-time voice clip"
-                      className={`inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border px-3.5 text-xs font-semibold transition-colors ${
-                        playingRestChildId === child.id
-                          ? "border-[#C25934] bg-[#C25934] text-white"
-                          : "border-[#E2E8F0] bg-[#FAF9F6] text-[#475569] hover:border-[#C25934] hover:text-[#C25934]"
-                      }`}
-                    >
-                      <Volume2 className="h-4 w-4" />
-                      <span>
-                        {playingRestChildId === child.id ? "Playing Mama..." : "Sauti ya Mama"}
-                      </span>
-                    </button>
-                  )}
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                  {ROUTINE_STEPS.map(({ key, label, icon: Icon }) => {
+                    const ticked = session.routine[key];
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => {
+                          playTactileTone("tap");
+                          onToggleRoutine(session.id, key);
+                        }}
+                        className={`min-h-[48px] flex items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                          ticked
+                            ? "border-[#0F5132] bg-[#F0F7F4] text-[#0F5132]"
+                            : "border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1]"
+                        }`}
+                      >
+                        {ticked ? (
+                          <CheckCircle2 className="h-4 w-4 shrink-0" />
+                        ) : (
+                          <Icon className="h-4 w-4 shrink-0 text-[#94A3B8]" />
+                        )}
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
 
                 <LearnedTodayBar

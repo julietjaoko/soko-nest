@@ -11,7 +11,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { playKiswahiliVoice, playTactileTone, SpeechHandle } from "@/lib/audio";
-import { Child, Parent, Payment, Report, Session } from "@/lib/types";
+import { Booking, Child, Parent, Payment, Report, Session } from "@/lib/types";
 
 type UssdScreen =
   | "IDLE"
@@ -20,16 +20,16 @@ type UssdScreen =
   | "STK_PROMPT"
   | "BOOKED_SUCCESS"
   | "OTP_VIEW"
-  | "VOICE_CALLBACK"
-  | "CONSENT_VIEW";
+  | "VOICE_CALLBACK";
 
 interface UssdPhoneFrameProps {
   parent: Parent;
   child: Child;
+  activeBooking: Booking | undefined;
   activeSession: Session | undefined;
   activePayment: Payment | undefined;
   latestReport: Report | undefined;
-  onBookAndPay: () => { session: Session; payment: Payment };
+  onBookAndPay: () => { booking: Booking; session: Session; payment: Payment };
   onVoiceCallbackTriggered: (reportId: string) => void;
 }
 
@@ -59,6 +59,7 @@ const KEYPAD_ROWS = [
 export function UssdPhoneFrame({
   parent,
   child,
+  activeBooking,
   activeSession,
   activePayment,
   latestReport,
@@ -118,7 +119,7 @@ export function UssdPhoneFrame({
     if (stkPin.length < 4) return;
     playTactileTone("confirm");
     const result = onBookAndPay();
-    setRecentOtp(result.session.otp_code);
+    setRecentOtp(result.booking.pickup_otp);
     setRecentRef(result.payment.mpesa_ref);
     setUssdReply("");
     setScreen("BOOKED_SUCCESS");
@@ -135,9 +136,6 @@ export function UssdPhoneFrame({
       } else if (choice === "3") {
         setUssdReply("");
         triggerVoiceCallback();
-      } else if (choice === "4") {
-        setUssdReply("");
-        setScreen("CONSENT_VIEW");
       } else if (choice === "0") {
         setUssdReply("");
         setScreen("IDLE");
@@ -160,7 +158,7 @@ export function UssdPhoneFrame({
       return;
     }
 
-    if (screen === "BOOKED_SUCCESS" || screen === "OTP_VIEW" || screen === "CONSENT_VIEW") {
+    if (screen === "BOOKED_SUCCESS" || screen === "OTP_VIEW") {
       if (choice === "3") {
         triggerVoiceCallback();
       } else {
@@ -194,8 +192,7 @@ export function UssdPhoneFrame({
       return;
     }
 
-    // Immediate menu selection for smooth demo ergonomics
-    if (["0", "1", "2", "3", "4"].includes(key)) {
+    if (["0", "1", "2", "3"].includes(key)) {
       setUssdReply(key);
       handleUssdChoice(key);
     }
@@ -237,14 +234,13 @@ export function UssdPhoneFrame({
     setDialBuffer("*384*254#");
   };
 
-  const displayOtp = activeSession?.otp_code ?? recentOtp;
+  const displayOtp = activeBooking?.pickup_otp ?? activeSession?.otp_code ?? recentOtp;
   const displayRef = activePayment?.mpesa_ref ?? recentRef;
 
   return (
     <div className="flex flex-col items-center">
       {/* Realistic Feature-Phone Chassis */}
       <div className="w-full max-w-[320px] rounded-[28px] border border-[#334155] bg-[#1E293B] p-4 shadow-sm">
-        {/* Speaker grille */}
         <div className="mb-3 flex flex-col items-center gap-1">
           <div className="h-1.5 w-14 rounded-full bg-[#334155]" />
           <span className="text-[10px] font-semibold tracking-[0.2em] text-[#94A3B8] uppercase">
@@ -254,7 +250,6 @@ export function UssdPhoneFrame({
 
         {/* High-Contrast LCD Screen */}
         <div className="overflow-hidden rounded-xl border-2 border-[#0F172A] bg-[#F4F7F4] text-[#1E293B]">
-          {/* Carrier Status Bar */}
           <div className="flex items-center justify-between border-b border-[#CBD5E1] bg-[#E8EFEA] px-2.5 py-1 text-[10px] font-medium text-[#1E293B]">
             <span className="flex items-center gap-1">
               <Signal className="h-3 w-3 text-[#0F5132]" />
@@ -264,7 +259,6 @@ export function UssdPhoneFrame({
             <BatteryMedium className="h-3.5 w-3.5 text-[#0F5132]" />
           </div>
 
-          {/* Active LCD Body */}
           <div className="min-h-[232px] p-3 flex flex-col justify-between text-xs">
             {screen === "IDLE" && (
               <div className="flex flex-1 flex-col justify-between">
@@ -301,16 +295,15 @@ export function UssdPhoneFrame({
                 <div className="space-y-1">
                   {[
                     { key: "1", label: "Book Today (KES 100)" },
-                    { key: "2", label: "My Pickup OTP" },
+                    { key: "2", label: "My Secret Pickup OTP" },
                     { key: "3", label: "Today's Voice Report" },
-                    { key: "4", label: "Sauti ya Mama / Consent" },
                     { key: "0", label: "Exit" },
                   ].map((item) => (
                     <button
                       key={item.key}
                       type="button"
                       onClick={() => handleKeyPress(item.key)}
-                      className="flex w-full items-center gap-2 rounded px-1.5 py-1 text-left text-[12px] hover:bg-[#E2EDE6]"
+                      className="flex w-full items-center gap-2 rounded px-1.5 py-1.5 text-left text-[12px] hover:bg-[#E2EDE6]"
                     >
                       <span className="font-mono-num font-bold text-[#0F5132]">{item.key}.</span>
                       <span className="font-medium text-[#1E293B]">{item.label}</span>
@@ -318,7 +311,7 @@ export function UssdPhoneFrame({
                   ))}
                 </div>
                 <p className="pt-1 text-[10px] text-[#64748B]">
-                  Tap option or press keypad 1–4.
+                  Tap option or press keypad 1–3.
                 </p>
               </div>
             )}
@@ -332,9 +325,7 @@ export function UssdPhoneFrame({
                   <p className="text-[#1E293B]">
                     Child: <strong>{child.name}</strong> ({child.level}, {child.age}y)
                   </p>
-                  <p className="text-[#475569]">
-                    Hub: Wakulima Market Nest
-                  </p>
+                  <p className="text-[#475569]">Hub: Wakulima Market Nest</p>
                   <p className="font-mono-num font-semibold text-[#1E293B]">
                     Fee: KES 100 (M-Pesa STK)
                   </p>
@@ -342,8 +333,8 @@ export function UssdPhoneFrame({
 
                 {activeSession && !activeSession.check_out_time ? (
                   <div className="rounded border border-[#BBF7D0] bg-[#ECFDF5] p-2 text-[11px] text-[#0F5132]">
-                    Already booked today. OTP:{" "}
-                    <span className="font-mono-num font-bold">{activeSession.otp_code}</span>
+                    Already booked today. Secret Pickup OTP:{" "}
+                    <span className="font-mono-num font-bold">{displayOtp}</span>
                   </div>
                 ) : (
                   <div className="space-y-1 pt-2">
@@ -404,16 +395,18 @@ export function UssdPhoneFrame({
               <div className="flex flex-1 flex-col justify-between space-y-2">
                 <div>
                   <p className="font-mono-num text-[11px] font-semibold text-[#0F5132]">
-                    END Payment Cleared
+                    END Paid — SMS Sent
                   </p>
                   <p className="mt-1 text-[11px] text-[#475569]">
-                    M-Pesa KES 100 received ({displayRef ?? "SOK-PAID"}). Present OTP at Wakulima
-                    gate:
+                    KES 100 cleared ({displayRef ?? "SOK-PAID"}). Keep secret OTP private until
+                    pickup:
                   </p>
                 </div>
 
                 <div className="rounded-lg border border-[#0F5132] bg-white py-2.5 text-center">
-                  <p className="text-[10px] uppercase tracking-wider text-[#64748B]">Pickup OTP</p>
+                  <p className="text-[10px] uppercase tracking-wider text-[#64748B]">
+                    Secret Pickup OTP
+                  </p>
                   <p className="font-mono-num text-2xl font-bold tracking-[0.25em] text-[#0F5132]">
                     {displayOtp}
                   </p>
@@ -432,7 +425,7 @@ export function UssdPhoneFrame({
             {screen === "OTP_VIEW" && (
               <div className="flex flex-1 flex-col justify-between space-y-2">
                 <p className="font-mono-num text-[11px] font-semibold text-[#0F5132]">
-                  END Active Pickup OTP
+                  END Secret Pickup OTP
                 </p>
                 {displayOtp ? (
                   <div className="rounded-lg border border-[#CBD5E1] bg-white p-2.5 text-center space-y-1">
@@ -440,12 +433,12 @@ export function UssdPhoneFrame({
                       {displayOtp}
                     </p>
                     <p className="text-[10px] text-[#475569]">
-                      Status:{" "}
+                      Share ONLY at evening pickup. Status:{" "}
                       {activeSession?.verified
                         ? "Verified Child-Day"
                         : activeSession?.check_in_time
                         ? "Checked In at Nest"
-                        : "Booked — Ready for Drop-Off"}
+                        : "Paid — Ready for Drop-Off"}
                     </p>
                   </div>
                 ) : (
@@ -521,34 +514,8 @@ export function UssdPhoneFrame({
                 </div>
               </div>
             )}
-
-            {screen === "CONSENT_VIEW" && (
-              <div className="flex flex-1 flex-col justify-between space-y-2">
-                <p className="font-mono-num text-[11px] font-semibold text-[#0F5132]">
-                  END Trust &amp; Consent
-                </p>
-                <div className="space-y-1.5 text-[11px] text-[#475569]">
-                  <p>
-                    Digital Consent:{" "}
-                    <strong className="text-[#0F5132]">
-                      {parent.consent_granted ? "Verified" : "Pending"}
-                    </strong>
-                  </p>
-                  <p>Zero child photos or child IDs stored.</p>
-                  <p>Rest Audio: {parent.sauti_ya_mama_label}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={openMainMenu}
-                  className="w-full rounded border border-[#CBD5E1] bg-white py-1.5 text-[11px] font-medium text-[#1E293B]"
-                >
-                  0. Main Menu
-                </button>
-              </div>
-            )}
           </div>
 
-          {/* LCD Soft Key Footer */}
           <div className="flex items-center justify-between border-t border-[#CBD5E1] bg-[#E8EFEA] px-2.5 py-1 text-[10px] font-semibold text-[#475569]">
             <span>{screen === "IDLE" ? "Call" : "Select"}</span>
             <span>{screen === "IDLE" ? "Clear" : "Back"}</span>

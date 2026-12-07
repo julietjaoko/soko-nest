@@ -20,10 +20,6 @@ export interface Parent {
   secret_word: string;
   national_id_last4: string;
   occupation: string;
-  consent_granted: boolean;
-  consent_timestamp: string | null;
-  sauti_ya_mama_url: string | null;
-  sauti_ya_mama_label: string;
 }
 
 export interface Child {
@@ -35,10 +31,20 @@ export interface Child {
   consecutive_mastered_count: number;
 }
 
+export interface Booking {
+  id: string;
+  child_id: string;
+  parent_id: string;
+  date: string;
+  fee_kes: number;
+  payment_status: "pending" | "paid";
+  pickup_otp: string;
+}
+
 export interface RoutineTicks {
   arrival: boolean;
   porridge: boolean;
-  games: boolean;
+  play: boolean;
   rest: boolean;
   pickup: boolean;
 }
@@ -92,25 +98,18 @@ export interface Payment {
   timestamp: string;
 }
 
-export interface ChatMessage {
+export type SmsKind = "INFO" | "OTP" | "SECURITY_ALERT" | "VOICE_NOTICE";
+
+export interface SmsMessage {
   id: string;
   parent_id: string;
-  sender: "system" | "parent";
-  channel: "SMS" | "USSD" | "VOICE";
+  sender_label: string;
+  kind: SmsKind;
   text: string;
   otp_highlight?: string;
   mpesa_ref?: string;
   report_id?: string;
   timestamp: string;
-}
-
-export interface CaregiverApplication {
-  id: string;
-  name: string;
-  phone: string;
-  market_zone: string;
-  experience_note: string;
-  submitted_at: string;
 }
 
 export interface SponsorPledge {
@@ -130,10 +129,10 @@ export interface SokoNestState {
   nests: Nest[];
   parents: Parent[];
   children: Child[];
+  bookings: Booking[];
   sessions: Session[];
   reports: Report[];
   payments: Payment[];
-  chat_messages: ChatMessage[];
-  caregiver_applications: CaregiverApplication[];
+  sms_inbox: SmsMessage[];
   sponsor_pledges: SponsorPledge[];
 }

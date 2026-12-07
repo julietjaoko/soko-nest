@@ -45,7 +45,7 @@ export function VerificationLedger({
           </div>
           <p className="mt-0.5 text-xs text-[#64748B]">
             Anti-Collusion Rule: Partner subsidy (KES 40) unlocks only when maternal M-Pesa fee
-            clears AND check-in/out OTP timestamps span &ge;4 hours.
+            clears AND caregiver 1-tap check-in and secret Pickup OTP check-out span &ge;4 hours.
           </p>
         </div>
 
@@ -60,7 +60,7 @@ export function VerificationLedger({
             <tr className="border-b border-[#E2E8F0] bg-[#FAF9F6] text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
               <th className="px-5 py-3">Child Alias</th>
               <th className="px-4 py-3">M-Pesa Skin-in-Game</th>
-              <th className="px-4 py-3">OTP Check-In / Out</th>
+              <th className="px-4 py-3">Check-In / Pickup</th>
               <th className="px-4 py-3">Gate Method</th>
               <th className="px-4 py-3">Verification Status</th>
               <th className="px-5 py-3 text-right">Subsidy Unlocked</th>
@@ -120,7 +120,7 @@ export function VerificationLedger({
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded border border-[#E2E8F0] bg-[#FAF9F6] px-2 py-0.5 text-[11px] font-medium text-[#475569]">
-                        Dual OTP Gate
+                        1-Tap In + Pickup OTP
                       </span>
                     )}
                   </td>

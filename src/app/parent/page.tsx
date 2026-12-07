@@ -1,28 +1,14 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useMemo } from "react";
 import { CheckCircle2, KeyRound, MapPin, Shield, User } from "lucide-react";
-import { MpesaStkModal } from "@/components/parent/MpesaStkModal";
-import { ParentChatView } from "@/components/parent/ParentChatView";
-import { SautiYaMamaPanel } from "@/components/parent/SautiYaMamaPanel";
+import { SmsInboxPreview } from "@/components/parent/SmsInboxPreview";
 import { UssdPhoneFrame } from "@/components/parent/UssdPhoneFrame";
 import { VoiceReportPlayer } from "@/components/parent/VoiceReportPlayer";
-import { playKiswahiliVoice, playTactileTone, SpeechHandle } from "@/lib/audio";
 import { useSokoNest } from "@/lib/store/SokoNestContext";
-import { PARENT_DAILY_FEE_KES } from "@/lib/verification";
 
 export default function ParentPage() {
-  const {
-    state,
-    bookSlotAndPay,
-    saveSautiYaMama,
-    toggleParentConsent,
-    submitCaregiverApplication,
-    logVoiceReportPlayed,
-  } = useSokoNest();
-
-  const [stkModalOpen, setStkModalOpen] = useState(false);
-  const quickVoiceRef = useRef<SpeechHandle | null>(null);
+  const { state, bookSlotAndPay, logVoiceReportPlayed } = useSokoNest();
 
   const parent = useMemo(
     () => state.parents.find((p) => p.id === "parent-mercy") ?? state.parents[0],
@@ -36,6 +22,11 @@ export default function ParentPage() {
 
   const today = new Date().toISOString().slice(0, 10);
 
+  const activeBooking = useMemo(
+    () => state.bookings.find((b) => b.child_id === child.id && b.date === today),
+    [state.bookings, child.id, today]
+  );
+
   const activeSession = useMemo(
     () => state.sessions.find((s) => s.child_id === child.id && s.date === today),
     [state.sessions, child.id, today]
@@ -43,10 +34,10 @@ export default function ParentPage() {
 
   const activePayment = useMemo(
     () =>
-      activeSession
-        ? state.payments.find((p) => p.booking_id === activeSession.booking_id)
+      activeBooking
+        ? state.payments.find((p) => p.booking_id === activeBooking.id)
         : undefined,
-    [state.payments, activeSession]
+    [state.payments, activeBooking]
   );
 
   const latestReport = useMemo(
@@ -54,29 +45,19 @@ export default function ParentPage() {
     [state.reports, child.id]
   );
 
-  const parentMessages = useMemo(
-    () => state.chat_messages.filter((m) => m.parent_id === parent.id),
-    [state.chat_messages, parent.id]
+  const parentSmsMessages = useMemo(
+    () => state.sms_inbox.filter((m) => m.parent_id === parent.id),
+    [state.sms_inbox, parent.id]
   );
-
-  const handlePlayLatestFromChat = () => {
-    if (!latestReport) return;
-    quickVoiceRef.current?.stop();
-    playTactileTone("ring");
-    logVoiceReportPlayed(parent.id, latestReport.id);
-    setTimeout(() => {
-      quickVoiceRef.current = playKiswahiliVoice(latestReport.swahili_transcript);
-    }, 300);
-  };
 
   const sessionStatusLabel = activeSession?.verified
     ? "Verified Child-Day"
     : activeSession?.check_out_time
-    ? "Checked Out"
+    ? "Picked Up"
     : activeSession?.check_in_time
     ? "Checked In at Nest"
-    : activeSession
-    ? "Booked — Awaiting Drop-Off"
+    : activeBooking?.payment_status === "paid"
+    ? "Paid — Ready for Drop-Off"
     : "Not Booked Today";
 
   return (
@@ -96,12 +77,11 @@ export default function ParentPage() {
               </span>
             </div>
             <h1 className="text-xl font-semibold tracking-tight text-[#1E293B]">
-              Parent Portal — Book, Pay &amp; Voice Reports
+              Parent Feature-Phone Simulator — USSD, SMS &amp; Voice Callback
             </h1>
             <p className="text-sm text-[#475569]">
-              Child:{" "}
-              <span className="font-semibold text-[#1E293B]">{child.name}</span> ({child.level},{" "}
-              {child.age} yrs) • Zero-PII alias active
+              Child: <span className="font-semibold text-[#1E293B]">{child.name}</span> (
+              {child.level}, {child.age} yrs) • Zero smartphone or data required
             </p>
           </div>
 
@@ -115,10 +95,10 @@ export default function ParentPage() {
             </div>
 
             <div className="rounded-lg border border-[#E2E8F0] bg-[#FAF9F6] px-3.5 py-2">
-              <p className="text-[11px] font-medium text-[#64748B]">Active Pickup OTP</p>
+              <p className="text-[11px] font-medium text-[#64748B]">Secret Pickup OTP</p>
               <p className="font-mono-num mt-0.5 flex items-center gap-1.5 text-sm font-bold tracking-widest text-[#1E293B]">
                 <KeyRound className="h-3.5 w-3.5 text-[#C25934]" />
-                {activeSession ? activeSession.otp_code : "----"}
+                {activeBooking ? activeBooking.pickup_otp : "----"}
               </p>
             </div>
 
@@ -133,7 +113,7 @@ export default function ParentPage() {
         </div>
       </section>
 
-      {/* Main 2-Column Workspace: Feature-Phone USSD Left + Chat/Voice/Trust Right */}
+      {/* Focused 2-Column Workspace: USSD Feature-Phone Left + SMS Inbox & Voice Callback Right */}
       <div className="grid gap-6 lg:grid-cols-12 items-start">
         <div className="lg:col-span-5 xl:col-span-4 rounded-xl border border-[#E2E8F0] bg-white p-5">
           <div className="mb-4 border-b border-[#E2E8F0] pb-3">
@@ -141,61 +121,32 @@ export default function ParentPage() {
               Feature-Phone USSD Simulator
             </h2>
             <p className="mt-0.5 text-xs text-[#64748B]">
-              Works on any KES 1,200 kabambe phone—no smartphone or internet required.
+              Book via M-Pesa STK Push and dial option 3 for Kiswahili voice reports.
             </p>
           </div>
 
           <UssdPhoneFrame
             parent={parent}
             child={child}
+            activeBooking={activeBooking}
             activeSession={activeSession}
             activePayment={activePayment}
             latestReport={latestReport}
-            onBookAndPay={() => bookSlotAndPay(parent.id, child.id, "USSD")}
+            onBookAndPay={() => bookSlotAndPay(parent.id, child.id)}
             onVoiceCallbackTriggered={(reportId) => logVoiceReportPlayed(parent.id, reportId)}
           />
         </div>
 
         <div className="lg:col-span-7 xl:col-span-8 space-y-6">
-          <ParentChatView
-            child={child}
-            messages={parentMessages}
-            activeSession={activeSession}
-            onOpenBookingStk={() => setStkModalOpen(true)}
-            onPlayLatestVoice={handlePlayLatestFromChat}
-          />
+          <SmsInboxPreview messages={parentSmsMessages} phone={parent.phone} />
 
           <VoiceReportPlayer
             child={child}
             latestReport={latestReport}
             onPlayed={(reportId) => logVoiceReportPlayed(parent.id, reportId)}
           />
-
-          <SautiYaMamaPanel
-            parent={parent}
-            child={child}
-            applications={state.caregiver_applications}
-            onSaveVoice={(audioUrl, label, consent) =>
-              saveSautiYaMama(parent.id, audioUrl, label, consent)
-            }
-            onToggleConsent={(granted) => toggleParentConsent(parent.id, granted)}
-            onSubmitCaregiver={submitCaregiverApplication}
-          />
         </div>
       </div>
-
-      <MpesaStkModal
-        open={stkModalOpen}
-        childName={child.name}
-        childLevel={child.level}
-        amountKes={PARENT_DAILY_FEE_KES}
-        parentPhone={parent.phone}
-        onCancel={() => setStkModalOpen(false)}
-        onConfirm={() => {
-          bookSlotAndPay(parent.id, child.id, "SMS");
-          setStkModalOpen(false);
-        }}
-      />
     </div>
   );
 }

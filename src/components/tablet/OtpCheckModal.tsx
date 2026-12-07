@@ -16,7 +16,6 @@ import { Child, Parent, Session } from "@/lib/types";
 
 interface OtpCheckModalProps {
   open: boolean;
-  mode: "check_in" | "check_out";
   session: Session | null;
   child: Child | null;
   parent: Parent | null;
@@ -39,7 +38,6 @@ const OVERRIDE_REASONS = [
 
 export function OtpCheckModal({
   open,
-  mode,
   session,
   child,
   parent,
@@ -55,7 +53,6 @@ export function OtpCheckModal({
   const [overrideReason, setOverrideReason] = useState(OVERRIDE_REASONS[0]);
   const [alertMessage, setAlertMessage] = useState<string | null>(null);
   const [successNote, setSuccessNote] = useState<string | null>(null);
-  const [showPresenterHint, setShowPresenterHint] = useState(false);
 
   if (!open || !session || !child || !parent) return null;
 
@@ -66,7 +63,6 @@ export function OtpCheckModal({
     setAlertMessage(null);
     setSuccessNote(null);
     setTab("otp");
-    setShowPresenterHint(false);
     onClose();
   };
 
@@ -90,7 +86,8 @@ export function OtpCheckModal({
     if (!result.ok) {
       playTactileTone("alert");
       setAlertMessage(
-        result.error ?? "SECURITY ALERT: Wrong OTP entered. Do not admit or release child."
+        result.error ??
+          "SECURITY ALERT: Wrong Pickup OTP. Release blocked and alert SMS sent to mother."
       );
       setOtp("");
       return;
@@ -99,10 +96,8 @@ export function OtpCheckModal({
     playTactileTone("confirm");
     setAlertMessage(null);
     setSuccessNote(
-      mode === "check_in"
-        ? `${child.name} checked in safely. Daily routine active.`
-        : result.verified
-        ? `${child.name} checked out. Verified Child-Day synced to Sponsor Ledger (+KES 40 subsidy unlocked).`
+      result.verified
+        ? `${child.name} picked up safely. Verified Child-Day synced to Sponsor Ledger (+KES 40 subsidy unlocked).`
         : `${child.name} checked out. ${result.reason ?? ""}`
     );
     setTimeout(() => {
@@ -116,7 +111,8 @@ export function OtpCheckModal({
     if (!result.ok) {
       playTactileTone("alert");
       setAlertMessage(
-        result.error ?? "SECURITY ALERT: National ID or secret word mismatch. Release blocked."
+        result.error ??
+          "SECURITY ALERT: National ID or secret word mismatch. Release blocked and alert SMS sent to mother."
       );
       return;
     }
@@ -125,7 +121,7 @@ export function OtpCheckModal({
     setAlertMessage(null);
     setSuccessNote(
       result.verified
-        ? `Dead-Phone Override verified & audit-logged. Child-Day verified on Sponsor Ledger.`
+        ? "Dead-Phone Override verified & audit-logged. Child-Day verified on Sponsor Ledger."
         : `Dead-Phone Override logged. ${result.reason ?? ""}`
     );
     setTimeout(() => {
@@ -150,11 +146,7 @@ export function OtpCheckModal({
         {/* Header — switches strictly to Muted Crimson #B91C1C on Wrong-OTP Alert */}
         <div
           className={`flex items-center justify-between rounded-t-[10px] px-5 py-3.5 text-white ${
-            isAlert
-              ? "bg-[#B91C1C]"
-              : mode === "check_in"
-              ? "bg-[#0F5132]"
-              : "bg-[#1E293B]"
+            isAlert ? "bg-[#B91C1C]" : "bg-[#1E293B]"
           }`}
         >
           <div className="flex items-center gap-2">
@@ -167,58 +159,54 @@ export function OtpCheckModal({
               <h2 id="otp-modal-heading" className="text-sm font-semibold">
                 {isAlert
                   ? "SECURITY ALERT — RELEASE BLOCKED"
-                  : mode === "check_in"
-                  ? `OTP Check-In — ${child.name}`
-                  : `OTP Check-Out — ${child.name}`}
+                  : `Secret Pickup Check-Out — ${child.name}`}
               </h2>
               <p className="text-[11px] text-white/80">
-                Guardian: {parent.name} ({parent.phone})
+                Ask {parent.name} for her secret 4-digit SMS Pickup OTP
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={resetAndClose}
-            aria-label="Close check-in/out modal"
+            aria-label="Close pickup check-out modal"
             className="flex h-10 w-10 items-center justify-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Mode Switcher Tabs (Check-out supports Dead-Phone Fallback Override) */}
-        {mode === "check_out" && (
-          <div className="grid grid-cols-2 border-b border-[#E2E8F0] bg-[#FAF9F6] p-1">
-            <button
-              type="button"
-              onClick={() => {
-                setTab("otp");
-                setAlertMessage(null);
-              }}
-              className={`min-h-[48px] rounded-lg text-xs font-semibold transition-colors ${
-                tab === "otp"
-                  ? "bg-white text-[#1E293B] border border-[#E2E8F0]"
-                  : "text-[#64748B] hover:text-[#1E293B]"
-              }`}
-            >
-              4-Digit Pickup OTP
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setTab("override");
-                setAlertMessage(null);
-              }}
-              className={`min-h-[48px] rounded-lg text-xs font-semibold transition-colors ${
-                tab === "override"
-                  ? "bg-white text-[#C25934] border border-[#E2E8F0]"
-                  : "text-[#64748B] hover:text-[#1E293B]"
-              }`}
-            >
-              Dead-Phone Fallback
-            </button>
-          </div>
-        )}
+        {/* Mode Switcher Tabs: Secret Pickup OTP vs Dead-Phone Fallback Override */}
+        <div className="grid grid-cols-2 border-b border-[#E2E8F0] bg-[#FAF9F6] p-1">
+          <button
+            type="button"
+            onClick={() => {
+              setTab("otp");
+              setAlertMessage(null);
+            }}
+            className={`min-h-[48px] rounded-lg text-xs font-semibold transition-colors ${
+              tab === "otp"
+                ? "bg-white text-[#1E293B] border border-[#E2E8F0]"
+                : "text-[#64748B] hover:text-[#1E293B]"
+            }`}
+          >
+            Mother&apos;s Secret OTP
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setTab("override");
+              setAlertMessage(null);
+            }}
+            className={`min-h-[48px] rounded-lg text-xs font-semibold transition-colors ${
+              tab === "override"
+                ? "bg-white text-[#C25934] border border-[#E2E8F0]"
+                : "text-[#64748B] hover:text-[#1E293B]"
+            }`}
+          >
+            Dead-Phone Fallback
+          </button>
+        </div>
 
         <div className="p-5 space-y-4">
           {/* Wrong-OTP Crimson Security Banner */}
@@ -230,7 +218,7 @@ export function OtpCheckModal({
               <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#B91C1C]" />
               <div className="space-y-1">
                 <p className="font-bold uppercase tracking-wide text-[#B91C1C]">
-                  Wrong OTP Security Alert Logged
+                  Wrong OTP Security Alert — SMS Sent to Mother
                 </p>
                 <p className="leading-relaxed">{alertMessage}</p>
               </div>
@@ -283,7 +271,7 @@ export function OtpCheckModal({
                     const wrong = session.otp_code === "9999" ? "1111" : "9999";
                     handleVerifyOtp(wrong);
                   }}
-                  title="Demo shortcut to test the crimson wrong-OTP security alert"
+                  title="Demo shortcut to trigger Wrong-OTP crimson alert and parent SMS"
                   className="min-h-[52px] rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-2 text-[11px] font-semibold text-[#B91C1C] hover:bg-[#FEE2E2]"
                 >
                   Test Wrong
@@ -311,26 +299,16 @@ export function OtpCheckModal({
                 onClick={() => handleVerifyOtp()}
                 className="min-h-[52px] w-full rounded-lg bg-[#0F5132] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#0B3D26] disabled:bg-[#E2E8F0] disabled:text-[#64748B]"
               >
-                {mode === "check_in" ? "Verify OTP & Check In" : "Verify OTP & Release Child"}
+                Verify Secret OTP &amp; Release Child
               </button>
 
-              {/* Anti-collusion note & discreet presenter OTP helper */}
-              <div className="flex items-center justify-between pt-1 text-[11px] text-[#64748B]">
-                <span>
-                  {mode === "check_out"
-                    ? demoFastForward4h
-                      ? "Demo +4h active: unlocks KES 40 subsidy"
-                      : "Strict 4h rule active"
-                    : "M-Pesa KES 100 cleared"}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setShowPresenterHint((v) => !v)}
-                  className="font-medium text-[#475569] underline decoration-dotted hover:text-[#1E293B]"
-                >
-                  {showPresenterHint ? `OTP: ${session.otp_code}` : "Demo OTP hint"}
-                </button>
-              </div>
+              <p className="text-center text-[11px] text-[#64748B]">
+                OTP is kept strictly secret from caregivers — mother reads it from her{" "}
+                <span className="font-mono-num">/parent</span> SMS inbox.{" "}
+                {demoFastForward4h
+                  ? "(Demo +4h active: unlocks KES 40 subsidy)"
+                  : "(Strict 4h rule active)"}
+              </p>
             </div>
           ) : (
             <form onSubmit={handleVerifyOverride} className="space-y-3.5">
@@ -339,8 +317,8 @@ export function OtpCheckModal({
                   Authenticated Dead-Phone Fallback Protocol
                 </p>
                 <p className="mt-0.5 leading-relaxed">
-                  Used when a trader&apos;s kabambe battery dies at the market. Both National ID
-                  (last 4 digits) and verbal secret word are required and written to the audit log.
+                  Used when a trader&apos;s feature-phone battery dies. Both National ID (last 4
+                  digits) and verbal secret word are required and written to the audit log.
                 </p>
               </div>
 
@@ -358,7 +336,7 @@ export function OtpCheckModal({
                     setAlertMessage(null);
                     setIdLast4(e.target.value.replace(/\D/g, "").slice(0, 4));
                   }}
-                  placeholder={`e.g. ${parent.national_id_last4}`}
+                  placeholder="4 digits"
                   className="font-mono-num min-h-[48px] w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 text-base tracking-widest text-[#1E293B] focus:border-[#0F5132] focus:outline-none"
                 />
               </div>
@@ -375,7 +353,7 @@ export function OtpCheckModal({
                     setAlertMessage(null);
                     setSecretWord(e.target.value.toUpperCase());
                   }}
-                  placeholder={`e.g. ${parent.secret_word}`}
+                  placeholder="Enter secret word"
                   className="font-mono-num min-h-[48px] w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 text-sm uppercase tracking-wider text-[#1E293B] focus:border-[#0F5132] focus:outline-none"
                 />
               </div>
@@ -404,17 +382,6 @@ export function OtpCheckModal({
                 <ShieldCheck className="h-4 w-4" />
                 <span>Authorize Override &amp; Release Child</span>
               </button>
-
-              <p className="text-center text-[11px] text-[#64748B]">
-                Demo credentials for {parent.name}: ID{" "}
-                <span className="font-mono-num font-semibold text-[#1E293B]">
-                  {parent.national_id_last4}
-                </span>{" "}
-                • Secret Word{" "}
-                <span className="font-mono-num font-semibold text-[#1E293B]">
-                  {parent.secret_word}
-                </span>
-              </p>
             </form>
           )}
         </div>

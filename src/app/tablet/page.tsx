@@ -19,7 +19,7 @@ import { ChildLevel, Session } from "@/lib/types";
 export default function TabletPage() {
   const {
     state,
-    checkInWithOtp,
+    checkInPaidBooking,
     checkOutWithOtp,
     checkOutWithOverride,
     toggleRoutineTick,
@@ -30,11 +30,7 @@ export default function TabletPage() {
 
   const [activeTab, setActiveTab] = useState<"roster" | "activities" | "security">("roster");
   const [selectedActivityLevel, setSelectedActivityLevel] = useState<ChildLevel>("Sprout");
-  const [modalState, setModalState] = useState<{
-    open: boolean;
-    mode: "check_in" | "check_out";
-    sessionId: string | null;
-  }>({ open: false, mode: "check_in", sessionId: null });
+  const [pickupSessionId, setPickupSessionId] = useState<string | null>(null);
 
   const nest = state.nests[0];
   const today = new Date().toISOString().slice(0, 10);
@@ -63,8 +59,8 @@ export default function TabletPage() {
       .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
   }, [state.children, state.sessions]);
 
-  const modalSession: Session | null = modalState.sessionId
-    ? state.sessions.find((s) => s.id === modalState.sessionId) ?? null
+  const modalSession: Session | null = pickupSessionId
+    ? state.sessions.find((s) => s.id === pickupSessionId) ?? null
     : null;
   const modalChild = modalSession
     ? state.children.find((c) => c.id === modalSession.child_id) ?? null
@@ -72,10 +68,6 @@ export default function TabletPage() {
   const modalParent = modalChild
     ? state.parents.find((p) => p.id === modalChild.parent_id) ?? null
     : null;
-
-  const handleOpenCheckModal = (mode: "check_in" | "check_out", session: Session) => {
-    setModalState({ open: true, mode, sessionId: session.id });
-  };
 
   const handleOpenActivityForLevel = (level: ChildLevel) => {
     setSelectedActivityLevel(level);
@@ -110,7 +102,7 @@ export default function TabletPage() {
                 {checkedInCount} / {nest.capacity}{" "}
                 {bookedWaitingCount > 0 && (
                   <span className="text-xs font-medium text-[#0F5132]">
-                    (+{bookedWaitingCount} booked)
+                    (+{bookedWaitingCount} paid)
                   </span>
                 )}
               </p>
@@ -140,7 +132,7 @@ export default function TabletPage() {
                 </p>
                 <p className="text-[10px] opacity-80">
                   {state.demo_fast_forward_4h
-                    ? "Check-out verifies >=4h rule live"
+                    ? "Pickup verifies >=4h rule live"
                     : "Enforces real 4h clock"}
                 </p>
               </div>
@@ -160,7 +152,7 @@ export default function TabletPage() {
             }`}
           >
             <ClipboardList className="h-4 w-4" />
-            <span>Daily Roster &amp; Check-In</span>
+            <span>Daily Roster &amp; Gate</span>
           </button>
 
           <button
@@ -201,10 +193,12 @@ export default function TabletPage() {
         <RosterTable
           childrenList={state.children}
           parents={state.parents}
+          bookings={state.bookings}
           sessions={state.sessions}
           payments={state.payments}
           reports={state.reports}
-          onOpenCheckModal={handleOpenCheckModal}
+          onOneTapCheckIn={checkInPaidBooking}
+          onOpenPickupModal={(session) => setPickupSessionId(session.id)}
           onToggleRoutine={toggleRoutineTick}
           onLogMilestone={logMilestone}
           onApproveLevelUp={approveLevelUp}
@@ -232,8 +226,8 @@ export default function TabletPage() {
                 Gate Security &amp; Dead-Phone Override Audit Trail
               </h2>
               <p className="mt-0.5 text-xs text-[#64748B]">
-                Every rejected OTP and Dead-Phone Fallback Override is immutably logged with
-                timestamp for county and sponsor compliance.
+                Every rejected Pickup OTP (which also sends an SMS alert to the mother) and
+                Dead-Phone Fallback Override is immutably logged here.
               </p>
             </div>
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F5132]">
@@ -245,7 +239,7 @@ export default function TabletPage() {
           {allSecurityEntries.length === 0 ? (
             <div className="rounded-lg border border-dashed border-[#CBD5E1] bg-[#FAF9F6] p-8 text-center text-sm text-[#64748B]">
               No security alerts or overrides logged yet. Test a Wrong OTP or Dead-Phone Fallback
-              in the Check-Out modal to generate an audit record.
+              at Pickup Check-Out to generate an audit record.
             </div>
           ) : (
             <div className="space-y-2.5">
@@ -289,23 +283,16 @@ export default function TabletPage() {
         </section>
       )}
 
-      {/* Touch-Friendly OTP Check-In/Out & Dead-Phone Fallback Modal */}
+      {/* Secret Pickup OTP & Dead-Phone Fallback Modal (Check-Out Only) */}
       <OtpCheckModal
-        open={modalState.open}
-        mode={modalState.mode}
+        open={Boolean(pickupSessionId)}
         session={modalSession}
         child={modalChild}
         parent={modalParent}
         demoFastForward4h={state.demo_fast_forward_4h}
-        onClose={() => setModalState((s) => ({ ...s, open: false }))}
-        onSubmitOtp={(sessionId, enteredOtp) =>
-          modalState.mode === "check_in"
-            ? checkInWithOtp(sessionId, enteredOtp)
-            : checkOutWithOtp(sessionId, enteredOtp)
-        }
-        onSubmitOverride={(sessionId, idLast4, secretWord, reason) =>
-          checkOutWithOverride(sessionId, idLast4, secretWord, reason)
-        }
+        onClose={() => setPickupSessionId(null)}
+        onSubmitOtp={checkOutWithOtp}
+        onSubmitOverride={checkOutWithOverride}
       />
     </div>
   );

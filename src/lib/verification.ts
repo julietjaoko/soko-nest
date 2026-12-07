@@ -52,15 +52,15 @@ export function evaluateSessionVerification(
   if (!hasClearedPayment) {
     reason = "Maternal M-Pesa fee not cleared.";
   } else if (!session.check_in_time) {
-    reason = "M-Pesa cleared. Awaiting OTP check-in at hub.";
+    reason = "M-Pesa cleared. Awaiting caregiver 1-tap check-in at hub.";
   } else if (!session.check_out_time) {
-    reason = "Child checked in. Awaiting verified check-out.";
+    reason = "Child checked in. Awaiting mother's secret Pickup OTP at release.";
   } else if (!meetsDurationRule) {
     reason = `Check-out logged after ${elapsedMinutes} min (minimum 240 min required for sponsor verification).`;
   } else {
     reason = session.override_used
-      ? "Verified via M-Pesa + Dead-Phone Override audit (>= 4h)."
-      : "Verified via M-Pesa + Dual OTP timestamps (>= 4h).";
+      ? "Verified via M-Pesa + 1-Tap Check-In + Dead-Phone Override audit (>= 4h)."
+      : "Verified via M-Pesa + 1-Tap Check-In + Secret Pickup OTP (>= 4h).";
   }
 
   return {
