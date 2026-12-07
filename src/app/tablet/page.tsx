@@ -86,6 +86,8 @@ export default function TabletPage() {
               </span>
               <span>{nest.location}</span>
               <span>•</span>
+              <span className="font-mono-num">Parent USSD: *384*35481#</span>
+              <span>•</span>
               <span>100% Screen-Free for Children</span>
             </div>
             <h1 className="text-xl font-semibold tracking-tight text-[#1E293B]">

@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, RotateCcw, Smartphone, Tablet, Wifi, WifiOff } from "lucide-react";
+import { Building2, RotateCcw, Tablet, Wifi, WifiOff } from "lucide-react";
 import { useSokoNest } from "@/lib/store/SokoNestContext";
 
 const NAV_ROUTES = [
-  { href: "/parent", label: "Parent", sub: "USSD & SMS", icon: Smartphone },
-  { href: "/tablet", label: "Hub Tablet", sub: "Caregiver", icon: Tablet },
+  { href: "/tablet", label: "Hub Tablet", sub: "Caregiver Gate", icon: Tablet },
   { href: "/sponsor", label: "Sponsor", sub: "Impact Ledger", icon: Building2 },
 ] as const;
 
@@ -18,7 +17,7 @@ export function DemoSwitcherBar() {
   return (
     <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-white">
       <div className="mx-auto flex h-13 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
-        <Link href="/parent" className="flex items-center gap-2.5 shrink-0">
+        <Link href="/tablet" className="flex items-center gap-2.5 shrink-0">
           <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#0F5132] text-white">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden="true">
               <path

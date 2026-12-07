@@ -333,8 +333,8 @@ export function OtpCheckModal({
               </button>
 
               <p className="text-center text-[11px] text-[#64748B]">
-                OTP is kept strictly secret from caregivers — mother reads it from her{" "}
-                <span className="font-mono-num">/parent</span> SMS inbox.{" "}
+                OTP is kept strictly secret from caregivers — mother reads it from her SMS inbox
+                (<span className="font-mono-num">*384*35481#</span>).{" "}
                 {demoFastForward4h
                   ? "(Demo +4h active: unlocks KES 40 subsidy)"
                   : "(Strict 4h rule active)"}

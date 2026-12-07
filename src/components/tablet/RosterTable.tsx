@@ -139,7 +139,7 @@ export function RosterTable({
                     )}
                   </div>
                   <p className="mt-0.5 text-xs text-[#64748B]">
-                    Guardian: {parent?.name ?? "Market Trader"} • {parent?.phone ?? ""}
+                    Guardian: {parent?.name ?? "Market Trader"} • {parent?.occupation ?? "Wakulima Market"}
                   </p>
                 </div>
               </div>

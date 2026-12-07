@@ -2,7 +2,7 @@
   "name": "Soko Nest — Market-Edge Childcare",
   "short_name": "Soko Nest",
   "description": "Operating system, safety layer, and verified-impact ledger for market-edge childcare in Kenya.",
-  "start_url": "/parent",
+  "start_url": "/tablet",
   "display": "standalone",
   "background_color": "#FAF9F6",
   "theme_color": "#0F5132",
