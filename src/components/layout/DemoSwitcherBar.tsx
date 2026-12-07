@@ -13,7 +13,7 @@ const NAV_ROUTES = [
 
 export function DemoSwitcherBar() {
   const pathname = usePathname();
-  const { isOnline, resetDemoData } = useSokoNest();
+  const { isOnline, syncMode, resetDemoData } = useSokoNest();
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-white">
@@ -77,7 +77,7 @@ export function DemoSwitcherBar() {
             {isOnline ? (
               <>
                 <Wifi className="h-3 w-3" />
-                <span>Live Tab Sync</span>
+                <span>{syncMode === "supabase-ready" ? "Supabase Live" : "Live Tab Sync"}</span>
               </>
             ) : (
               <>

@@ -522,9 +522,9 @@ export function ActivityCardsPanel({
                 1-Tap Milestone Logging — {selectedLevel} Group
               </h3>
               <p className="mt-0.5 text-xs text-[#64748B]">
-                Tapping <strong className="text-[#1E293B]">Mastered</strong> pushes a short
-                Kiswahili progress SMS to the mother&apos;s{" "}
-                <span className="font-mono-num">/parent</span> SMS Inbox immediately.
+                Track <strong className="text-[#1E293B]">{activeCard.skillTag}</strong> progress
+                for the caregiver&apos;s cohort record. Three consecutive Mastered logs suggest a
+                level-up review.
               </p>
             </div>
 
@@ -612,10 +612,8 @@ export function ActivityCardsPanel({
 
                       {isJustSaved && (
                         <p className="text-[11px] font-semibold text-[#0F5132]">
-                          Logged &ldquo;{savedBanner.status}&rdquo; ({activeCard.skillTag})
-                          {savedBanner.status === "Mastered"
-                            ? " — short Kiswahili progress SMS pushed to /parent."
-                            : " — ready for USSD option 3 SMS report."}
+                          Saved &ldquo;{savedBanner.status}&rdquo; ({activeCard.skillTag}) to hub
+                          record.
                         </p>
                       )}
 

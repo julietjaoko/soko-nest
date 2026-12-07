@@ -2,7 +2,6 @@
 
 import React from "react";
 import {
-  BookOpenCheck,
   CheckCircle2,
   Clock,
   CupSoda,
@@ -11,20 +10,17 @@ import {
   LogOut,
   Moon,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import { playTactileTone } from "@/lib/audio";
 import {
   Booking,
   Child,
-  MasteryStatus,
   Parent,
   Payment,
-  Report,
   RoutineTicks,
   Session,
-  SkillArea,
 } from "@/lib/types";
-import { LearnedTodayBar } from "./LearnedTodayBar";
 
 interface RosterTableProps {
   childrenList: Child[];
@@ -32,18 +28,9 @@ interface RosterTableProps {
   bookings: Booking[];
   sessions: Session[];
   payments: Payment[];
-  reports: Report[];
   onOneTapCheckIn: (sessionId: string) => void;
   onOpenPickupModal: (session: Session) => void;
   onToggleRoutine: (sessionId: string, key: keyof RoutineTicks) => void;
-  onLogMilestone: (
-    childId: string,
-    sessionId: string,
-    skillArea: SkillArea,
-    status: MasteryStatus
-  ) => Report | null;
-  onApproveLevelUp: (childId: string) => void;
-  onOpenActivityForLevel: (level: Child["level"]) => void;
 }
 
 const ROUTINE_STEPS: {
@@ -53,7 +40,7 @@ const ROUTINE_STEPS: {
 }[] = [
   { key: "arrival", label: "Arrival", icon: LogIn },
   { key: "porridge", label: "Porridge", icon: CupSoda },
-  { key: "play", label: "Play", icon: BookOpenCheck },
+  { key: "play", label: "Play", icon: Sparkles },
   { key: "rest", label: "Rest", icon: Moon },
   { key: "pickup", label: "Pickup", icon: LogOut },
 ];
@@ -82,13 +69,9 @@ export function RosterTable({
   bookings,
   sessions,
   payments,
-  reports,
   onOneTapCheckIn,
   onOpenPickupModal,
   onToggleRoutine,
-  onLogMilestone,
-  onApproveLevelUp,
-  onOpenActivityForLevel,
 }: RosterTableProps) {
   const today = new Date().toISOString().slice(0, 10);
 
@@ -115,7 +98,6 @@ export function RosterTable({
         const payment = session
           ? payments.find((p) => p.booking_id === session.booking_id)
           : undefined;
-        const latestReport = reports.find((r) => r.child_id === child.id);
 
         const isPaid =
           booking?.payment_status === "paid" || payment?.status === "simulated_paid";
@@ -134,7 +116,7 @@ export function RosterTable({
                 : "border-[#E2E8F0]"
             }`}
           >
-            {/* Child Header Row */}
+            {/* Child Header & Gate Check-In / Pickup OTP Row */}
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#FAF9F6] text-base font-bold text-[#0F5132]">
@@ -157,7 +139,7 @@ export function RosterTable({
                     )}
                   </div>
                   <p className="mt-0.5 text-xs text-[#64748B]">
-                    Guardian: {parent?.name ?? "Market Trader"} • {parent?.occupation ?? "Wakulima"}
+                    Guardian: {parent?.name ?? "Market Trader"} • {parent?.phone ?? ""}
                   </p>
                 </div>
               </div>
@@ -183,7 +165,7 @@ export function RosterTable({
                   </div>
                 )}
 
-                {/* Drop-off: 1-Tap Check In (NEVER asks for or exposes Pickup OTP) */}
+                {/* Drop-off: 1-Tap Check In (NEVER shows OTP, sends Check-In confirmation SMS) */}
                 {isPaidAwaitingDropOff && session && (
                   <button
                     type="button"
@@ -198,26 +180,16 @@ export function RosterTable({
                   </button>
                 )}
 
-                {/* Active Child: Open Activity Cards or Pickup OTP Check-Out */}
+                {/* Checked In: Secret Pickup OTP Check-Out */}
                 {isCheckedIn && session && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => onOpenActivityForLevel(child.level)}
-                      className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-4 text-sm font-medium text-[#1E293B] hover:border-[#0F5132] hover:text-[#0F5132]"
-                    >
-                      <BookOpenCheck className="h-4 w-4" />
-                      <span>{child.level} Activity Cards</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onOpenPickupModal(session)}
-                      className="inline-flex min-h-[48px] items-center gap-2 rounded-lg bg-[#C25934] px-5 text-sm font-semibold text-white hover:bg-[#A84928]"
-                    >
-                      <KeyRound className="h-4 w-4" />
-                      <span>Pickup OTP Check-Out</span>
-                    </button>
-                  </>
+                  <button
+                    type="button"
+                    onClick={() => onOpenPickupModal(session)}
+                    className="inline-flex min-h-[48px] items-center gap-2 rounded-lg bg-[#C25934] px-5 text-sm font-semibold text-white hover:bg-[#A84928]"
+                  >
+                    <KeyRound className="h-4 w-4" />
+                    <span>Pickup OTP Check-Out</span>
+                  </button>
                 )}
 
                 {isCompleted && session && (
@@ -249,15 +221,15 @@ export function RosterTable({
 
                 {!session && (
                   <span className="inline-flex min-h-[48px] items-center rounded-lg border border-dashed border-[#CBD5E1] bg-[#FAF9F6] px-4 text-xs font-medium text-[#64748B]">
-                    Not booked today — book on /parent
+                    Awaiting USSD booking (*384*35481#)
                   </span>
                 )}
               </div>
             </div>
 
-            {/* Active Child Routine Tick-Offs + 1-Tap Learned Today */}
+            {/* Compact Daily Care Routine Tick-Offs (No educational progress clutter on Gate page) */}
             {session && (isCheckedIn || isCompleted) && (
-              <div className="mt-4 space-y-3 border-t border-[#E2E8F0] pt-4">
+              <div className="mt-4 border-t border-[#E2E8F0] pt-4">
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                   {ROUTINE_STEPS.map(({ key, label, icon: Icon }) => {
                     const ticked = session.routine[key];
@@ -285,14 +257,6 @@ export function RosterTable({
                     );
                   })}
                 </div>
-
-                <LearnedTodayBar
-                  child={child}
-                  sessionId={session.id}
-                  latestReport={latestReport}
-                  onLogMilestone={onLogMilestone}
-                  onApproveLevelUp={onApproveLevelUp}
-                />
               </div>
             )}
           </article>

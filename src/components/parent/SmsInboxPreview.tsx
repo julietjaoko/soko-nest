@@ -33,7 +33,7 @@ export function SmsInboxPreview({ messages, phone }: SmsInboxPreviewProps) {
               Feature-Phone SMS Inbox Preview
             </h2>
             <p className="text-[11px] text-[#64748B]">
-              Secret Pickup OTPs, Wrong-OTP security alerts &amp; short Kiswahili progress SMS (
+              Secret Pickup OTPs, Caregiver Check-In confirmations &amp; Wrong-OTP security alerts (
               {phone})
             </p>
           </div>
@@ -55,7 +55,7 @@ export function SmsInboxPreview({ messages, phone }: SmsInboxPreviewProps) {
       <div className="max-h-[460px] divide-y divide-[#E2E8F0] overflow-y-auto bg-[#FAF9F6]">
         {messages.length === 0 ? (
           <div className="p-8 text-center text-xs text-[#64748B]">
-            No SMS messages yet. Dial *384*254# to book via Lipa na M-Pesa Buy Goods (Till — KES 0
+            No SMS messages yet. Dial *384*35481# to book via Lipa na M-Pesa Buy Goods (Till — KES 0
             fee) and receive your secret Pickup OTP.
           </div>
         ) : (

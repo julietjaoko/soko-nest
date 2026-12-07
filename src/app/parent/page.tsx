@@ -7,7 +7,7 @@ import { UssdPhoneFrame } from "@/components/parent/UssdPhoneFrame";
 import { useSokoNest } from "@/lib/store/SokoNestContext";
 
 export default function ParentPage() {
-  const { state, bookSlotAndPay, sendLatestReportSms } = useSokoNest();
+  const { state, bookSlotAndPay } = useSokoNest();
 
   const parent = useMemo(
     () => state.parents.find((p) => p.id === "parent-mercy") ?? state.parents[0],
@@ -120,7 +120,6 @@ export default function ParentPage() {
             activeBooking={activeBooking}
             activeSession={activeSession}
             onBookAndPay={(plan) => bookSlotAndPay(parent.id, child.id, plan)}
-            onSendReportSms={() => sendLatestReportSms(parent.id, child.id)}
           />
         </div>
 

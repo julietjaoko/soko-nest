@@ -285,7 +285,7 @@ export function createInitialSeedState(): SokoNestState {
         parent_id: "parent-mercy",
         sender_label: "SOKO NEST",
         kind: "INFO",
-        text: "Karibu Soko Nest Wakulima. Dial *384*254# to book Amina via Lipa na M-Pesa Buy Goods (Till — KES 0 fee). Your secret Pickup OTP arrives here by SMS.",
+        text: "Karibu Soko Nest Wakulima. Dial *384*35481# to book Amina via Lipa na M-Pesa Buy Goods (Till — KES 0 fee). Your secret Pickup OTP arrives here by SMS.",
         timestamp: hoursAgoIso(2),
       },
     ],

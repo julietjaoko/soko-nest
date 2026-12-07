@@ -69,9 +69,8 @@ export default function TabletPage() {
     ? state.parents.find((p) => p.id === modalChild.parent_id) ?? null
     : null;
 
-  const handleOpenActivityForLevel = (level: ChildLevel) => {
+  const handleToggleActivityLevel = (level: ChildLevel) => {
     setSelectedActivityLevel(level);
-    setActiveTab("activities");
   };
 
   return (
@@ -152,7 +151,7 @@ export default function TabletPage() {
             }`}
           >
             <ClipboardList className="h-4 w-4" />
-            <span>Daily Roster &amp; Gate</span>
+            <span>Check-In / Out Gate</span>
           </button>
 
           <button
@@ -165,7 +164,7 @@ export default function TabletPage() {
             }`}
           >
             <BookOpenCheck className="h-4 w-4" />
-            <span>Activity Cards (Caregiver Coach)</span>
+            <span>Activity Cards &amp; Progress</span>
           </button>
 
           <button
@@ -196,20 +195,16 @@ export default function TabletPage() {
           bookings={state.bookings}
           sessions={state.sessions}
           payments={state.payments}
-          reports={state.reports}
           onOneTapCheckIn={checkInPaidBooking}
           onOpenPickupModal={(session) => setPickupSessionId(session.id)}
           onToggleRoutine={toggleRoutineTick}
-          onLogMilestone={logMilestone}
-          onApproveLevelUp={approveLevelUp}
-          onOpenActivityForLevel={handleOpenActivityForLevel}
         />
       )}
 
       {activeTab === "activities" && (
         <ActivityCardsPanel
           selectedLevel={selectedActivityLevel}
-          onSelectLevel={setSelectedActivityLevel}
+          onSelectLevel={handleToggleActivityLevel}
           childrenList={state.children}
           sessions={state.sessions}
           reports={state.reports}
